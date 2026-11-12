@@ -106,9 +106,11 @@ function setComponents(d,ids,mode){
 }
 const geometry=M.geometry,controls=M.controls,validate=M.validate,validGeometry=M.validGeometry;
 function validMesh(o){return Array.isArray(o.mesh)&&o.mesh.length>=4&&o.mesh.length<=LIMIT&&o.mesh.every(r=>Array.isArray(r)&&r.length>=3&&r.length<=2000&&r.every(p=>Array.isArray(p)&&p.length===3&&p.every(v=>Number.isFinite(v)&&Math.abs(v)<1e6))&&M.nonzero(r))&&/^#[0-9a-f]{6}$/i.test(o.fill)&&/^#[0-9a-f]{6}$/i.test(o.stroke)}
-M.geometry=(d,o)=>o.type==='solid'?M.mergeFaces(o.mesh.map(points=>({owner:o,points,holes:[],side:.7+.3*Math.abs(M.mat(o.orientation,M.faceNormal(points))[2])}))).map(f=>({...f,points:f.points.map(p=>M.world(d,o,p)),holes:f.holes.map(r=>r.map(p=>M.world(d,o,p)))})):geometry(d,o);
+M.geometry=(d,o)=>o.type==='solid'?(o.freeVertices?o.mesh.map(points=>({owner:o,points,holes:[],side:.7+.3*Math.abs(M.mat(o.orientation,M.faceNormal(points))[2])})):M.mergeFaces(o.mesh.map(points=>({owner:o,points,holes:[],side:.7+.3*Math.abs(M.mat(o.orientation,M.faceNormal(points))[2])})))).map(f=>({...f,points:f.points.map(p=>M.world(d,o,p)),holes:f.holes.map(r=>r.map(p=>M.world(d,o,p)))})):geometry(d,o);
 M.controls=(d,o,view,flight=0)=>{if(o.type!=='solid')return controls(d,o,view,flight);const b=bounds(o.mesh.map(points=>({points})));return Array.from({length:8},(_,index)=>({index,point:M.world(d,o,[0,1,2].map(i=>(index>>i)&1?b.max[i]:b.min[i]))}))};
 M.validGeometry=d=>validGeometry(d)&&d.objects.filter(o=>o.type==='solid').every(validMesh);
 M.validate=input=>{for(const d of input?.documents||[])for(const o of d.objects||[])if(o.type==='solid'&&(d.type!=='space'||!validMesh(o)))throw Error('集合实体轮廓数据不正确');return validate(input)};
+// Bake a closed boundary for free vertex editing, including hosted openings.
+M.vertexMesh=(d,o)=>source(d,o).flatMap(p=>window.StudioMeshExport.faceTriangles({points:p.points,holes:[]}).map(t=>t.map(v=>M.local(d,o,v))));
 Object.assign(M,{setComponents,setSolidTypes:types});
 })();

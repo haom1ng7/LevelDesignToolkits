@@ -50,7 +50,12 @@ function solidTransformMarkup(){
  }
  if(tool!=='size')return '';const info=solidResizeInfo();if(!info)return '';const {world,index,vectors,center}=info;if(scene.basis.eye&&M.cameraDepth(center,scene.basis)<scene.basis.near)return '';const points=world.map(p=>M.project(p,scene.basis)),active=M.project(center,scene.basis);
  s='<g class="world-gizmo" data-solid-transform="size">';
- for(let n=0;n<8;n++)for(let i=0;i<3;i++)if(!(n&(1<<i)))s+=`<path d="${R.path([points[n],points[n|(1<<i)]])}" fill="none" stroke="${R.contrast(doc().background)}" stroke-opacity=".55" stroke-width="${k}" stroke-dasharray="${k*4} ${k*3}" pointer-events="none"/>`;
+ // Clip before projection so offscreen dash tessellation stays bounded even
+ // when the camera crosses the box's near-facing corners.
+ for(let n=0;n<8;n++)for(let i=0;i<3;i++)if(!(n&(1<<i))){
+  const segment=M.clipSegment(world[n],world[n|(1<<i)],scene.basis,camera);
+  if(segment.length)s+=`<path data-solid-size-bound="true" d="${R.path(segment.map(p=>M.project(p,scene.basis)))}" fill="none" stroke="${R.contrast(doc().background)}" stroke-opacity=".55" stroke-width="${k}" stroke-dasharray="${k*4} ${k*3}" pointer-events="none"/>`;
+ }
  for(let i=0;i<3;i++){
   const available=!!solidSizeDelta([i],[0,0],vectors),p=M.add(active,M.mul(vectors[i],k*66)),label=M.add(p,M.mul(vectors[i],k*15));
   s+=`<g ${available?`data-solid-size-axis="${i}" role="button" aria-label="以角点为基点调整本地 ${worldNames[i]} 尺寸"`:'opacity=".25" pointer-events="none"'} class="${drag?.kind==='solid-size'&&drag.axisHandle&&drag.axes[0]===i?'active':''}" style="--gizmo-color:${worldColors[i]};cursor:ew-resize"><title>组件本地 ${worldNames[i]} 轴的尺寸，共用角点保持固定</title><path d="${R.path([active,p])}" stroke="white" stroke-width="${k*5}"/><path class="gizmo-axis" d="${R.path([active,p])}" stroke-width="${k*2.5}"/><rect class="gizmo-tip" x="${p[0]-k*4}" y="${p[1]-k*4}" width="${k*8}" height="${k*8}" stroke="white" stroke-width="${k}"/><path class="gizmo-size-hit" d="${R.path([active,p])}" stroke="transparent" stroke-width="${k*12}"/><text x="${label[0]}" y="${label[1]+k*4}" text-anchor="middle" fill="${worldColors[i]}" stroke="white" stroke-width="${k*3}" paint-order="stroke" font-size="${k*12}" pointer-events="none">${worldNames[i]}</text></g>`;

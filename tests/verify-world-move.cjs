@@ -12,7 +12,7 @@ function change(selector,value,event='change'){const input=d.querySelector(selec
 try{
  for(const type of ['plane','wall','stairs','ladder','spiral','marker'])for(const name of ['0','1','2','01','02','12']){
   const id=blank(type),o=A.document.objects.find(o=>o.id===id),before=[...o.position],orientation=[...o.orientation],delta=[34,27,19].map((n,i)=>name.includes(String(i))?n:0),undo=A.undoCount;
-  assert(!tool('move').disabled&&tool('rotate').disabled===(type==='marker')&&tool('size').disabled===(type==='marker')&&tool('vertex').disabled,`${type} permissions`);gesture(name,delta);const after=A.document.objects.find(o=>o.id===id);after.position.forEach((n,i)=>near(n,before[i]+delta[i],`${type} ${name} axis ${i}`));assert.deepEqual([...after.orientation],orientation);assert.equal(A.undoCount,undo+1);A.command('undo');A.document.objects.find(o=>o.id===id).position.forEach((n,i)=>near(n,before[i],'undo'));A.command('redo');A.document.objects.find(o=>o.id===id).position.forEach((n,i)=>near(n,before[i]+delta[i],'redo'));
+  assert(!tool('move').disabled&&tool('rotate').disabled===(type==='marker')&&tool('size').disabled===(type==='marker')&&tool('vertex').disabled===(type==='marker'),`${type} permissions`);gesture(name,delta);const after=A.document.objects.find(o=>o.id===id);after.position.forEach((n,i)=>near(n,before[i]+delta[i],`${type} ${name} axis ${i}`));assert.deepEqual([...after.orientation],orientation);assert.equal(A.undoCount,undo+1);A.command('undo');A.document.objects.find(o=>o.id===id).position.forEach((n,i)=>near(n,before[i],'undo'));A.command('redo');A.document.objects.find(o=>o.id===id).position.forEach((n,i)=>near(n,before[i]+delta[i],'redo'));
  }
  let id=blank(),o=A.document.objects.find(o=>o.id===id);o.orientation=M.axisRotation([0,1,0],.4);A.select(id,false,true);const original=[...o.position];gesture('0',[42,0,0]);o=A.document.objects.find(o=>o.id===id);o.position.forEach((v,i)=>near(v,original[i]+(i===0?42:0),'rotated entity still uses world X'));
  // Copy host, dependent hole and grouped label once; cancel and undo are atomic.
@@ -38,7 +38,7 @@ try{
   assert.equal(A.document.objects.find(o=>o.id===id).name,originalName,'one undo restores the name before typing');A.command('redo');A.select(id,false,true);
   change('#prop-fill','#123456');change('#prop-opacity',.65);
   const beforeSVG=A.renderSVG();change(selector,value);assert.notEqual(A.renderSVG(),beforeSVG,type+' property redraws geometry');
-  assert(d.querySelector('[data-tool="vertex"]').disabled);assert(d.querySelector('#properties [data-action="front"]').disabled,'solid command restrictions retained');
+  assert.equal(tool('vertex').disabled,(type==='marker'),type+' vertex permissions');assert(d.querySelector('#properties [data-action="front"]').disabled,'solid command restrictions retained');
   const beforeDuplicate=JSON.stringify(A.document.objects);A.command('duplicate');assert.equal(JSON.stringify(A.document.objects),beforeDuplicate,'solid geometry duplication remains blocked without the inspector shortcut');
   for(const mode of ['plan','elevation','solid']){
    d.querySelector(`[data-view="${mode}"]`).click();A.select(id,false,true);o=A.document.objects.find(o=>o.id===id);

@@ -12,6 +12,7 @@ function change(selector,value){const input=d.querySelector(selector);assert(inp
 const worldMovePoints=require('./fixtures/world-move-points.cjs');
 function worldMove(axis,amount,props={},cancel=false){const g=d.querySelector('[data-world-handle="'+axis+'"]'),delta=[0,0,0];delta[axis]=amount;const {start,end}=worldMovePoints(M,A,d,delta);drag(start,end,g,props,cancel)}
 try{
+ assert.equal(d.querySelector('#snap').checked,false,'grid snapping starts disabled');
  fresh();assert.equal(M.createDocument('space').gridSize,100);
  let saved=JSON.parse(JSON.stringify(A.project));delete saved.documents[0].gridSize;assert.equal(M.validate(saved).documents[0].gridSize,100);
  for(const value of [0,-1,25.5,10001,'100']){saved.documents[0].gridSize=value;assert.throws(()=>M.validate(saved),/网格大小/)}

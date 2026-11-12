@@ -56,7 +56,7 @@ function syncGPUGrid(d,g,b){
 }
 function drawGPUReferences(d,g,b){
  if(!d.heightReferences)return '';const lo=g.bounds.min.map(v=>v-35),hi=g.bounds.max.map(v=>v+35),color=R.contrast(d.background);let markup='';
- for(const f of d.floors.filter(f=>f.visible!==false)){const points=M.clipPolygon([[lo[0],lo[1],f.height],[hi[0],lo[1],f.height],[hi[0],hi[1],f.height],[lo[0],hi[1],f.height]],b).map(p=>M.project(p,b));if(!points.length)continue;markup+=`<g data-height-references="true" pointer-events="none" opacity=".7"><path d="${R.path(points,true)}" fill="none" stroke="${color}" stroke-width="${pixel()}" stroke-dasharray="${pixel()*6} ${pixel()*5}"/><text x="${points[0][0]}" y="${points[0][1]-pixel()*8}" font-size="${pixel()*14}" fill="${color}">${R.esc(f.name)}：${f.height}</text></g>`}return markup;
+ for(const f of d.floors.filter(f=>f.visible!==false)){const points=M.clipPolygon([[lo[0],lo[1],f.height],[hi[0],lo[1],f.height],[hi[0],hi[1],f.height],[lo[0],hi[1],f.height]],b).map(p=>M.project(p,b));if(!points.length)continue;const k=pixel(),parts=R.viewportStroke([points],camera,k*20);markup+=`<g data-height-references="true" pointer-events="none" opacity=".7">${parts.map(part=>`<path d="${part.d}" fill="none" stroke="${color}" stroke-width="${k}" stroke-dasharray="${k*6} ${k*5}" stroke-dashoffset="${-part.offset}"/>`).join('')}<text x="${points[0][0]}" y="${points[0][1]-k*8}" font-size="${k*14}" fill="${color}">${R.esc(f.name)}：${f.height}</text></g>`}return markup;
 }
 function gpuSelectionOutlines(d,g,b,overlay){
  const outlines=new Map(overlay.outlines),ids=new Set(selection);

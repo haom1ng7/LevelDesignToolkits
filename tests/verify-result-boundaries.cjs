@@ -12,6 +12,19 @@ try{
  // and winding. Only complete material contours may restart the dash pattern.
  const area=r=>r.reduce((s,p,i)=>{const q=r[(i+1)%r.length];return s+p[0]*q[1]-p[1]*q[0]},0)/2;
  const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+ // Strokes outside the camera must not acquire viewport-border edges. Dash
+ // phase must account for the hidden distance along the original contour.
+ const viewport={x:0,y:0,w:100,h:100};
+ const numbers=d=>d.match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi).map(Number);
+ let strokes=R.viewportStroke([rect(-10,20,120,60)],viewport);
+ assert.equal(strokes.length,2,'only the two crossing horizontal edges survive');
+ assert.equal(JSON.stringify(numbers(strokes[0].d)),JSON.stringify([0,20,100,20]));
+ assert.equal(JSON.stringify(numbers(strokes[1].d)),JSON.stringify([100,80,0,80]));
+ near(strokes[0].offset,10,'first clipped dash phase');near(strokes[1].offset,190,'return clipped dash phase');
+ assert.equal(R.viewportStroke([rect(-10,-10,120,120)],viewport).length,0,'enclosing silhouette has no viewport border');
+ assert.equal(R.viewportStroke([rect(20,20,60,60)],viewport)[0].d,R.path(rect(20,20,60,60),true),'fully visible contour preserved');
+ strokes=R.viewportStroke([rect(-1e8,20,2e8,60)],viewport,5);
+ for(const stroke of strokes)for(const v of numbers(stroke.d))assert(v>=-5&&v<=105,'extreme strokes stay in expanded viewport');
  const strips=Array.from({length:48},(_,i)=>({poly:rect(0,i*4,100,4).slice(i%4).concat(rect(0,i*4,100,4).slice(0,i%4)),cutouts:[]}));
  let contours=R.materialContours(strips);assert.equal(contours.length,1,'48 face partitions become one contour');assert.equal(contours[0].length,4,'collinear partitions do not restart dashes');near(area(contours[0]),19200,'partitioned material area');
  for(const regions of [

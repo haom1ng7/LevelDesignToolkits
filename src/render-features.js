@@ -3,6 +3,29 @@
 function sample(points,kind){if(points.length<3)return points;const out=[];if(kind==='monotone'){const slopes=points.slice(1).map((p,i)=>(p[1]-points[i][1])/(p[0]-points[i][0]||1e-6)),m=points.map((_,i)=>i===0?slopes[0]:i===points.length-1?slopes.at(-1):slopes[i-1]*slopes[i]<=0?0:2/(1/slopes[i-1]+1/slopes[i]));for(let i=0;i<points.length-1;i++){const p=points[i],q=points[i+1],dx=(q[0]-p[0])/3;segment(p,[p[0]+dx,p[1]+m[i]*dx],[q[0]-dx,q[1]-m[i+1]*dx],q,out)}}else{const a=[points[0],...points,points.at(-1)];for(let i=1;i<a.length-2;i++){const [v,w,x,y]=a.slice(i-1,i+3);segment(w,[w[0]+(x[0]-v[0])/8,w[1]+(x[1]-v[1])/8],[x[0]-(y[0]-w[0])/8,x[1]-(y[1]-w[1])/8],x,out)}}return out}
 function segment(a,b,c,d,out){for(let j=0;j<=24;j++){const t=j/24,u=1-t;out.push([0,1].map(i=>u*u*u*a[i]+3*u*u*t*b[i]+3*u*t*t*c[i]+t*t*t*d[i]))}}
 function distance(p,line){let min=Infinity;for(let i=0;i<line.length-1;i++){const a=line[i],b=line[i+1],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));min=Math.min(min,Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy))}return min}
+// Clip strokes, not filled regions: closing a clipped polygon would introduce
+// an artificial selection edge along the viewport. Keep the original distance
+// along each ring so clipping does not restart the visible dash pattern.
+function viewportStroke(rings,r,margin=0){
+ const lo=[r.x-margin,r.y-margin],hi=[r.x+r.w+margin,r.y+r.h+margin],inside=p=>p.every((v,i)=>v>=lo[i]&&v<=hi[i]);
+ if(rings.every(ring=>ring.every(inside)))return [{d:rings.map(ring=>R.path(ring,true)).join(' '),offset:0}];
+ const parts=[];
+ for(const ring of rings){let offset=0,current=null;
+  for(let i=0;i<ring.length;i++){
+   const a=ring[i],b=ring[(i+1)%ring.length],v=M.sub(b,a),length=Math.hypot(...v);let start=0,end=1;
+   for(let axis=0;axis<2;axis++){
+    if(Math.abs(v[axis])<1e-12){if(a[axis]<lo[axis]||a[axis]>hi[axis])end=-1}
+    else{const x=(lo[axis]-a[axis])/v[axis],y=(hi[axis]-a[axis])/v[axis];start=Math.max(start,Math.min(x,y));end=Math.min(end,Math.max(x,y))}
+   }
+   if(end>start){const p=M.add(a,M.mul(v,start)),q=M.add(a,M.mul(v,end));
+    if(current&&Math.hypot(...M.sub(current.points.at(-1),p))<1e-6)current.points.push(q);
+    else{current={points:[p,q],offset:offset+length*start};parts.push(current)}
+   }else current=null;
+   if(end<1)current=null;offset+=length;
+  }
+ }
+ return parts.map(part=>({d:R.path(part.points),offset:part.offset}));
+}
 // Trace the union of projected material, once per selected silhouette. A dash
 // must continue across face partitions instead of restarting on every face.
 function materialContours(regions){
@@ -61,5 +84,5 @@ R.scene=(d,view,options={})=>{const show=d.gridVisible;let s;d.gridVisible=false
  if(d.curve){const events=[...d.curve.events].sort((a,b)=>R.eventX(d,a)-R.eventX(d,b)),p=events.map(e=>R.eventPoint(d,e));s.curveLine=sample(p,'monotone');s.curveEvents=events}
  return s};
 const oldPick=R.pickAll;R.pickAll=(q,s,d,view)=>{const out=oldPick(q,{...s,hits:s.hits.filter(h=>!h.line&&!h.body)},d,view),lines=s.hits.filter(h=>h.line&&distance(q,h.line)<s.tolerance),bodies=s.hits.filter(h=>h.body&&M.inside(q,h.poly)),curve=s.curveLine&&distance(q,s.curveLine)<s.tolerance?[{curve:true}]:[];return [...out.filter(h=>h.event||h.edit||h.id&&d.objects.find(o=>o.id===h.id)?.type==='text'),...lines,...curve,...bodies,...out.filter(h=>!h.event&&!h.edit&&(!h.id||d.objects.find(o=>o.id===h.id)?.type!=='text'))].filter((h,i,a)=>a.findIndex(v=>v.id===h.id&&v.event===h.event&&v.edit===h.edit&&v.curve===h.curve)===i)};
-Object.assign(R,{sample,distance,viewportGrid:grid,materialContours});
+Object.assign(R,{sample,distance,viewportGrid:grid,materialContours,viewportStroke});
 })();

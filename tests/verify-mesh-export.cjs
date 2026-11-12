@@ -15,6 +15,17 @@ async function main(){
  const bounds=points=>[0,1,2].flatMap(i=>[Math.min(...points.map(p=>p[i])),Math.max(...points.map(p=>p[i]))]);
  function check(model){for(const format of ['obj','fbx']){const scene=read(model,format),objects=meshes(scene);assert.equal(objects.length,model.meshes.length);objects.forEach((o,i)=>{const m=model.meshes[i],g=o.geometry;assert.equal(g.getAttribute('position').count,m.triangles.length*3,format+' triangle count');const p=g.getAttribute('position'),n=g.getAttribute('normal'),bb=[];for(let j=0;j<p.count;j++){const q=[p.getX(j),p.getY(j),p.getZ(j)];assert(q.every(Number.isFinite));bb.push(q);near(Math.hypot(n.getX(j),n.getY(j),n.getZ(j)),1,'unit normal')}bounds(bb).forEach((v,j)=>near(v,bounds(m.vertices)[j],format+' bounds'));if(format==='fbx'){near(o.material.opacity,m.opacity,'opacity');assert.equal(o.material.color.getHexString(),m.color.slice(1))}})}}
  try{
+  // A deformed circular cap is no longer planar. Keep its triangles rather
+  // than merging them into a polygon that cannot be triangulated again.
+  {
+   const d=blank(),o=add(d,'plane',[200,300,40],{shape:'ellipse'}),mesh=M.vertexMesh(d,o),vertices=new Map();
+   for(const r of mesh)for(const p of r){const key=p.map(v=>Math.round(v*1e7)).join(',');if(!vertices.has(key))vertices.set(key,p)}
+   const first=[...vertices.keys()][0],at=M.add(vertices.get(first),[13,-8,17]);o.mesh=mesh.map(r=>r.map(p=>{const key=p.map(v=>Math.round(v*1e7)).join(',');return [...(key===first?at:vertices.get(key))]}));
+   o.type='solid';o.freeVertices=true;delete o.shape;delete o.points;delete o.thickness;
+   const model=E.build(d);assert.equal(model.meshes[0].triangles.length,o.mesh.length,'deformed cap triangles preserved');check(model);
+   const edges=new Map();for(const t of model.meshes[0].triangles)for(let i=0;i<3;i++){const key=[t[i],t[(i+1)%3]].sort((a,b)=>a-b).join(',');edges.set(key,(edges.get(key)||0)+1)}assert([...edges.values()].every(n=>n===2),'deformed circular mesh remains closed');
+   for(const format of ['obj','fbx'])fs.writeFileSync(path.join(out,'deformed-circle.'+format),format==='obj'?E.obj(model):Buffer.from(E.fbx(model)));
+  }
   // Multiple holes including a concave opening, a concave outer contour and
   // collinear boundary vertices must stay open after triangle conversion.
   let d=blank(),p=add(d,'plane',[0,0,0],{name:'地板 / 中文',points:[[0,0],[200,0],[400,0],[400,300],[250,300],[250,250],[0,250]],thickness:20,fill:'#aabbcc',opacity:.4});

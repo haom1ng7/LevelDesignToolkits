@@ -1290,3 +1290,41 @@
 - 影响文件：src/advanced-interactions.js、src/render-features.js、src/webgl-viewport.js、tests/verify-result-boundaries.cjs、tests/browser-selection-dashes.cjs、dist/index.html、logs/CHANGELOG.md；浏览器证据位于 qa/selection-dashes/ 和 qa/result-boundaries/。
 - 验证：新增 node tests/browser-selection-dashes.cjs 在修复前复现 48 面集合实体的边缘间隙率为 0、连续黑色采样长度为 340；最终修复后通过，16/48 面案例的相同直边采样间隙率约 41.5%、最长黑段为 9，三视图及滚轮缩放后的整圈采样间隙率约 42%–46%，最长黑段为 7–16，无页面异常，已查看最终立面与透视截图。node tests/verify-result-boundaries.cjs 通过，新增 48 片分面合并为一条四角轮廓、孔洞、反向绕序、重叠区域和点接触的独立点位判断，原有集合/裁剪吸附、历史及导出辅助元素排除检查保持通过。轮廓合并初版完成后执行 npm test，32 组全部通过；随后完成描边外扩范围合并的最终调整，重新执行 npm run build、node tests/verify-result-boundaries.cjs、node tests/browser-selection-dashes.cjs 和 node tests/browser-result-boundaries.cjs，全部通过。git diff --check 通过，仅有既有 LF/CRLF 提示。
 - 未运行：本次浏览器实际导出下载、教程重建、发布归档及远端部署；此次只修复选中辅助轮廓，原有操作说明继续适用，已由专项检查确认辅助轮廓不进入导出 SVG。
+
+## 2026-11-12 · 修复立体大小编辑近距离镜头卡顿
+
+- 变更：立体图选中实体按 R 进入大小编辑后，尺寸包围框的虚线边先按近裁剪面及当前视野裁剪再投影，避免镜头靠近或穿过角点时产生超长离屏 SVG 虚线，引发浏览器绘制卡顿；保留原有尺寸拖动、角点与历史语义。
+- 影响文件：src/world-transform.js、tests/browser-size-near-camera.cjs、dist/index.html、logs/CHANGELOG.md。
+- 验证：npm run build 通过；npm test 全部 32 组通过；node tests/browser-size-near-camera.cjs 在真实 Chrome 中通过，覆盖按 R、镜头距基点 300/100/30/5/1.01/0.5/-5 的近裁剪面跨越，断言所有虚线边坐标限制在视野内，组件数据及撤销记录不变，无页面异常；git diff --check 通过（仅既有 LF/CRLF 提示）。
+- 未运行：实际鼠标尺寸拖动的浏览器专项、实际文件下载、教程重建、发布归档和远端部署；尺寸拖动由自动回归覆盖，本次未改变操作方式及导出逻辑。
+
+## 2026-11-12 · 默认关闭网格吸附
+
+- 变更：网页启动时“网格吸附”默认不勾选，仍可手动开启；同步内置帮助、外部教程与项目上下文说明。
+- 影响文件：src/editor.html、src/help/content.json、tests/verify-grid-snapping.cjs、.codex/project-context.md、dist/index.html、docs/使用说明.md、docs/使用说明.html。
+- 验证：npm run build 通过；node tests/verify-grid-snapping.cjs 通过（含启动默认关闭断言及手动开启后的吸附回归）；npm run manual 因系统 Python 占位入口失败，改用 C:/Users/Prtswang/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe -X utf8 tools/build-manual.py 通过。未运行全套回归与真实浏览器检查，原因：本次仅调整启动复选框默认值，已运行对应网格回归。
+
+## 2026-11-12 · 新增三视图切换快捷键
+
+- 变更：空间图按 Shift＋1、Shift＋2、Shift＋3 分别切换平面图、立面图、立体图，识别主键盘物理数字键、Shift 产生的符号及数字小键盘。复用现有视图按钮流程，取消未完成的绘制或拖动、停止相机漫游并重置工具；不增加撤销记录。普通数字键仍按列表顺序切换楼层，文字输入、输入法组合、弹窗、按键重复及额外 Ctrl/Command/Alt 组合不会触发视图切换，空工程与曲线图忽略此快捷键。同步内置帮助、外部教程与离线网页。
+- 影响文件：src/keyboard.js、src/app.js、src/help/content.json、docs/使用说明.md、docs/使用说明.html、dist/index.html、logs/CHANGELOG.md。
+- 验证：npm run build 通过；使用 C:/Users/Prtswang/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe -X utf8 tools/build-manual.py 同步生成 8 节教程与 7 段离线媒体。node tests/verify-floor-list.cjs、node tests/verify-camera-navigation.cjs、node tests/verify-world-move.cjs 均通过；git diff --check 通过（仅既有 LF/CRLF 提示）。
+- 验证：PowerShell 内联 Node/Playwright 在真实 Chrome 中通过 Shift＋1/2/3 切换，检查按钮高亮、透视相机、选择/楼层/工程及历史保持、原数字楼层快捷键、五类输入控件和图内文字、弹窗保护、绘制及拖动取消、漫游停止、空工程与曲线图；合成键盘事件补查符号键、小键盘、缺省 code、IME、重复键及修饰键保护。无页面异常或网络请求。首轮检查将 Playwright 输入字符固定预期为 #，实际为 3；修正测试驱动的字符预期后完整复跑通过。
+- 未运行：整套 npm test、真实输入法候选操作、实际文件导出下载、发布归档和远端部署；本次为局部快捷键接入，已运行相关楼层/相机/空间移动回归和真实浏览器检查，未改变模型、导出或发布流程。
+
+## 2026-11-12 · 补齐平面近距离选中轮廓与高度参考线裁剪
+
+- 变更：按“立体图选中平面 → R → 按住右键＋W 靠近”继续定位，确认上次只裁剪尺寸包围框仍遗漏了选中材质轮廓与楼层高度参考线；两者在贴近平面时仍生成超长离屏 SVG 虚线。新增按视野裁剪描边的公共方法，仅绘制可见线段，保留原轮廓累计长度对应的虚线相位，避免在视野边界增加假轮廓；尺寸编辑、相机控制、工程数据与撤销语义不变。
+- 影响文件：src/render-features.js、src/advanced-interactions.js、src/webgl-viewport.js、tests/verify-result-boundaries.cjs、tests/browser-size-near-camera.cjs、dist/index.html、logs/CHANGELOG.md。
+- 验证：npm run build 通过。首次 npm test 在 verify-v10.cjs 的双击改名时序断言失败；单独 node tests/verify-v10.cjs 通过，停止性能采样后再次顺序执行 npm test，全部 32 组通过。新增轮廓回归覆盖跨视野线段、不生成视野边界假轮廓、保留累计虚线相位、完整可见轮廓保持原路径和极大离屏坐标。
+- 验证：node tests/browser-size-near-camera.cjs 在真实 Chrome 中通过；使用独立单平面/墙壁场景，覆盖中心和角点附近 300/100/30/5/1.01/0.5/-5 距离，每点连续 8 帧，检查全部显示的虚线层坐标受限；实际按 R、右键＋W 连续移动 90 帧，平面/墙壁帧间隔中位数分别约 16.7/16.6 ms，GPU 几何与场景无重建，工程及历史不变，无页面异常。node tests/browser-selection-dashes.cjs 通过，原有多面实体虚线在三视图及缩放后仍保留间隙；已查看最终单平面近距离截图。
+- 验证：本机 node .build/probe-size.cjs --uncut 与 node .build/probe-size.cjs 对相同单平面场景进行裁剪关闭/开启对照，每距离 12 帧，距平面中心 5 单位时刷新耗时中位数由 115.3 ms 降至 16.7 ms，30 单位处由 93.6 ms 降至 16.7 ms。专项报告、对照数据及截图位于 qa/size-near-camera/；git diff --check 通过，仅有 LF/CRLF 提示。
+- 本修复未运行：实际导出下载专项、教程重建、发布归档及远端部署；操作方式与导出路径未改变，导出辅助元素排除已由自动回归覆盖。
+
+## 2026-11-12 · 立体图完整实体顶点独立编辑
+
+- 变更：立体图按 V 或选择“顶点”显示实体所有面的顶点，方形平面/墙体显示八角；平面、墙壁、楼梯、爬梯、旋转楼梯及集合实体可独立拖动单个顶点，沿当前屏幕平面移动，支持网格吸附及 Ctrl 暂停。首次实际拖动将参数化组件烘焙为自由形体，保留名称、楼层、颜色、编组及宿主空洞的几何；一次拖动一次历史，Esc 取消和撤销可恢复原组件、附属空洞。隐藏/锁定附属空洞时不允许烘焙编辑。独立空洞与路线沿用原有节点编辑路径。
+- 变更：自由形体转换时清除椭圆、曲边、墙体占地等旧参数，修复圆形/椭圆编辑后保存恢复不一致；自由顶点实体使用 freeVertices 标记保留三角面，不再将变形后的圆形顶面合并成不可三角化的多边形，修复倾斜圆形拖动中的页面异常。透视边中点按真实三维中点投影，近裁剪面后不绘制顶点手柄。同步内置帮助、外部教程和项目行为说明。
+- 影响文件：src/app.js、src/interactions.js、src/set-geometry.js、src/keyboard.js、src/help/content.json、tests/browser-solid-vertices.cjs、tests/verify-world-move.cjs、tests/verify-mesh-export.cjs、.codex/project-context.md、.codex/rules/editor-behavior.md、docs/使用说明.md、docs/使用说明.html、dist/index.html、logs/CHANGELOG.md。保留工作区其他任务已有改动。
+- 验证：npm run build 通过；主体接入后的 npm test 全部 32 组通过（已将旧版“立体图顶点始终禁用”断言更新为本次功能预期）。圆形最终修复后，node tests/browser-solid-vertices.cjs 在真实 Chrome 中通过普通/倾斜实体、圆形及椭圆的完整角点、仅单个顶点改变、原始参数清理、原子撤销/重做、Esc、宿主空洞烘焙与恢复、三视图及 JSON 一致性，无页面异常；截图在 qa/solid-vertices/，已查看倾斜圆形截图。node tests/verify-sets.cjs 与 node tests/verify-mesh-export.cjs 通过；新增变形圆形 OBJ/FBX 通过独立 Three.js 读取、三角形数量/法线/边界及闭合网格检查，实际序列化文件在 qa/mesh-export/deformed-circle.obj 与 deformed-circle.fbx。
+- 验证：使用 C:/Users/Prtswang/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe -X utf8 tools/build-manual.py 同步生成教程；git diff --check 通过（仅既有 LF/CRLF 提示）。未运行浏览器实际导出下载、PNG/SVG 文件专项及发布部署：本次已验证三视图渲染、网格序列化与独立读取，未修改下载或发布流程。
