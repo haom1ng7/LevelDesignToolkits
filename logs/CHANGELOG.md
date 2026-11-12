@@ -1,18 +1,5 @@
 # 更新记录
 
-## 1.0.0 · 最终发布整理（2026-10-16）
-
-- 空间三视图、楼层、平面、墙壁、独立宿主空洞、三种楼梯、文字、路线与标记。
-- 拖拽创建与连续放置；选择、编组、置顶置底、撤销重做；组件移动、旋转和大小吸附。
-- 立体视图的世界三轴/平面移动及 Alt 拖动复制，文字字号和单平面旋转。
-- 节奏/压力曲线、阶段、事件编辑与排列。
-- 完整图稿及当前视野的 PNG/SVG 导出、JSON 保存恢复。
-- 固定顶栏的分组教程与7段按需播放GIF。
-- 极端宽高比下限制临时对比色图像内存；取消预览后停止旧任务下载。
-- 同步外部教程，补全源码包，提供单文件Windows便携版及GitHub Pages配置。
-
-源码当前保留全部权利，允许下载运行及使用导出图稿。详见 LICENSE。
-
 ## 2026-10-22 · 建立功能变更日志机制
 
 - 变更：新增项目级 Codex hooks，在回合开始时保存文件内容基线，结束前检查是否追加完整变更日志；漏写时要求继续补写。新增 AGENTS.md 持久协作规则，后续功能和开发流程变更统一追加到 logs/CHANGELOG.md，保留已有历史记录。
@@ -1328,3 +1315,28 @@
 - 影响文件：src/app.js、src/interactions.js、src/set-geometry.js、src/keyboard.js、src/help/content.json、tests/browser-solid-vertices.cjs、tests/verify-world-move.cjs、tests/verify-mesh-export.cjs、.codex/project-context.md、.codex/rules/editor-behavior.md、docs/使用说明.md、docs/使用说明.html、dist/index.html、logs/CHANGELOG.md。保留工作区其他任务已有改动。
 - 验证：npm run build 通过；主体接入后的 npm test 全部 32 组通过（已将旧版“立体图顶点始终禁用”断言更新为本次功能预期）。圆形最终修复后，node tests/browser-solid-vertices.cjs 在真实 Chrome 中通过普通/倾斜实体、圆形及椭圆的完整角点、仅单个顶点改变、原始参数清理、原子撤销/重做、Esc、宿主空洞烘焙与恢复、三视图及 JSON 一致性，无页面异常；截图在 qa/solid-vertices/，已查看倾斜圆形截图。node tests/verify-sets.cjs 与 node tests/verify-mesh-export.cjs 通过；新增变形圆形 OBJ/FBX 通过独立 Three.js 读取、三角形数量/法线/边界及闭合网格检查，实际序列化文件在 qa/mesh-export/deformed-circle.obj 与 deformed-circle.fbx。
 - 验证：使用 C:/Users/Prtswang/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe -X utf8 tools/build-manual.py 同步生成教程；git diff --check 通过（仅既有 LF/CRLF 提示）。未运行浏览器实际导出下载、PNG/SVG 文件专项及发布部署：本次已验证三视图渲染、网格序列化与独立读取，未修改下载或发布流程。
+
+## 2026-11-12 · 立体图基本形体工具与拖动放置
+
+- 变更：左侧新增“立体”菜单，包含立方体、锥体、圆柱体、球体，仅在空间图的立体图视图且当前楼层可见时启用。按住左键在当前楼层拖出范围，显示实际形体预览，松开创建并选中，可连续放置；较长边决定初始边长或直径，四种形体初始三轴尺寸相同。使用当前楼层高度和默认配色，支持网格与 Ctrl/Command 暂停吸附。预览不写入工程或导出，单击不创建；Esc、右键、指针取消/丢失捕获、失焦、切换工具/视图/楼层/图稿或撤销可取消，其他指针不能提交或取消当前手势。
+- 变更：四种形体使用已有闭合 solid.mesh 格式保存，按各自中文名称递增编号，并在列表显示对应图标、属性显示形体名称；沿用 W/E/R、顶点编辑、三视图、JSON、颜色、集合运算和 PNG/SVG/FBX/OBJ 导出。“立体 / 集合实体”筛选包含这些形体。同步内置帮助、外部教程与项目入口说明，正式种子保持空工程。
+- 影响文件：src/primitive-geometry.js、src/primitive-tool.js、src/model.js、src/app.js、src/advanced-interactions.js、src/interactions.js、src/editor.html、src/keyboard.js、src/ui-shell.js、src/usage-help.js、src/help/content.json、tools/build.mjs、package.json、tests/verify-primitives.cjs、tests/browser-primitives.cjs、.codex/project-context.md、docs/使用说明.md、docs/使用说明.html、dist/index.html、logs/CHANGELOG.md。保留工作区其他任务的文字编辑改动。
+- 验证：npm run build 通过；本次 npm test 全部 33 组通过（新增 verify-primitives 并接入 npm test）。最终构建后 node tests/verify-primitives.cjs 再次通过，覆盖闭合边/法线/体积/尺寸、楼层颜色、四方向放置、网格/Ctrl、快速松手采样、预览隔离、连续创建、撤销重做、取消、指针归属、JSON 和三视图及 W/E/R/V 手柄。
+- 验证：最终构建后 node tests/browser-primitives.cjs 在真实 Chrome 中通过四种菜单与实际鼠标拖动、GPU 显示、尺寸属性编辑、撤销重做、Esc/右键取消、JSON/三视图、窄屏菜单与返回画布。实际下载 PNG/SVG/FBX/OBJ；两个模型文件通过独立 Three.js 读取，均包含四个实体且坐标有限；SVG 排除预览与编辑手柄。已查看桌面、拖动预览、窄屏菜单及实际 PNG。证据在 qa/primitives/，无页面异常或网络请求。初轮测试修正了网格起点取整、水平射线构造、真实鼠标亚像素尺寸误差及菜单动画截图时机的驱动预期，完整复跑通过。
+- 验证：使用 C:/Users/Prtswang/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe -X utf8 tools/build-manual.py 同步生成 8 节教程和 7 段离线媒体。未运行发布归档与远端部署：本次交付本地离线网页，不涉及发布附件或上线。
+
+## 2026-11-12 · 修复选中球体的轮廓计算掉帧
+
+- 变更：定位到选中球体每次刷新都对数百个投影面执行多边形合并。GPU 几何建立时缓存凸性检查，逐面验证全部顶点而非仅信任 primitive 标签；经过验证且未被近裁剪的基本形体使用整体凸轮廓和单一遮罩，避免逐面求交合并。带凹面、自由顶点、空洞或近裁剪时保留完整材质轮廓路径。立体形体放置仅使用当前楼层平面，不再为预览和鼠标按下重复构建立体 SVG 场景，继续复用 GPU 缓存。
+- 影响文件：src/webgl-viewport.js、src/advanced-interactions.js、src/app.js、tests/browser-sphere-performance.cjs、dist/index.html、logs/CHANGELOG.md。
+- 验证：npm run build 通过。node tests/browser-sphere-performance.cjs --baseline 对保存于 .build/primitives-before-performance.html 的优化前网页测得普通选择刷新中位数 109.8 ms、12 次刷新执行 12 次轮廓合并，创建工具保持激活时还重建立体 SVG 场景 12 次。最终构建后 node tests/browser-sphere-performance.cjs 测得普通选择刷新中位数 15.6 ms，移动/大小/顶点/保持球体工具分别约 13.8/16.4/28.8/14.5 ms；五种模式均没有逐面合并、立体 SVG 场景重建或 GPU 几何重建。真实右键＋W 导航帧间隔中位数由约 43.9 ms 降至 16.8 ms，工程与历史保持不变。
+- 验证：同一 Chrome 专项以 961 个采样点核对快速轮廓与真实投影材质一致，检查近裁剪球体及故意保留球体标签的凹实体均回退到完整轮廓。最终 node tests/browser-primitives.cjs 与 node tests/verify-primitives.cjs 复跑通过；无页面异常。性能前后报告和截图在 qa/primitives/sphere-performance-before.json、sphere-performance-after.json。首轮近裁剪夹具误将相机放进封闭球体内部，改为处于最前顶点外 0.5 单位后验证通过。
+- 未运行：远端部署与跨设备性能基准；本次性能数字为本机 Chrome 的同场景测量。
+
+## 2026-11-12 · 修复文字放置焦点与 Esc 退出文字工具
+
+- 变更：文字工具单击画布放置后，阻止鼠标默认聚焦行为覆盖行内编辑焦点，保留默认文字全选，可立即键入替换内容。文字编辑框、字号输入框及文档键盘入口统一取消编辑；按一次 Esc 恢复本次编辑前的文字与字号，退出文字创建并返回选择工具，将焦点交回画布，后续点击不再继续放置文字。保留输入法组合期间的 Esc / Enter 保护及原有创建、内容与字号的撤销重做语义；同步内置帮助、外部教程和离线网页。
+- 影响文件：src/app.js、src/text-editing.js、src/help/content.json、tests/browser-text-editing.cjs、dist/index.html、docs/使用说明.md、docs/使用说明.html、logs/CHANGELOG.md。保留工作区其他任务已有改动。
+- 验证：新增 node tests/browser-text-editing.cjs 在修复前复现 pointerdown 后行内编辑焦点丢失；修复后在真实 Chrome 中完整通过，覆盖平面图、立体图、曲线图及 700px 窄屏的菜单选择、按下/松开焦点、默认文字替换、直接中英文输入、字号调整、Ctrl＋Enter 提交、创建/编辑的撤销重做、字号框与文字框内一次 Esc 退出、退出后画布点击不再创建文字、已有文字实际双击编辑及取消、焦点移至画布后的文档 Esc 和放置前 Esc。中文输入法组合事件使用模拟事件检查保护，无页面异常或网络请求；报告及已查看的截图位于 qa/text-editing/。首次扩展撤销断言遇到曲线对象 floor: undefined 与 JSON 历史省略字段的比较差异，将测试对象按工程 JSON 语义规范化后完整重跑通过。
+- 验证：npm run build 通过；node tests/verify-v9.cjs、node tests/verify-v10.cjs 通过；npm test 全部 33 组应用回归通过。使用 C:/Users/Prtswang/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe -X utf8 tools/build-manual.py 同步生成 8 节教程与 7 段离线媒体；内联 Node 校验确认内置帮助与两份外部教程的文字说明一致、7 组 GIF/PNG 资源齐全。git diff --check 通过，仅有既有 LF/CRLF 提示。
+- 未运行：操作系统真实中文输入法候选交互、浏览器实际导出下载、发布归档及远端部署；本次修复文字焦点与退出流程，输入法组合保护由事件回归覆盖，导出逻辑未改变。

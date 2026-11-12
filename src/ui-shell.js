@@ -50,7 +50,7 @@ function syncToolGroups(){
  for(const group of toolGroups){
   const trigger=group.querySelector('[data-tool-group]'),items=[...group.querySelectorAll('[data-tool]')],active=items.find(b=>b.dataset.tool===tool);
   trigger.disabled=items.every(b=>b.disabled);trigger.classList.toggle('active',!!active);
-  trigger.title=trigger.disabled?'当前图稿或视图不支持此组工具':active?toolDescription(active.dataset.tool):{shapes:'创建不同轮廓的平面组件',buildings:'创建墙壁与不同类型的梯子',sets:'计算实体间的交集与差集',annotations:'为图稿添加文字、标记与路线'}[trigger.dataset.toolGroup];
+  trigger.title=trigger.disabled?'当前图稿或视图不支持此组工具':active?toolDescription(active.dataset.tool):{shapes:'创建不同轮廓的平面组件',buildings:'创建墙壁与不同类型的梯子',primitives:'在立体图中拖动放置基本形体',sets:'计算实体间的交集与差集',annotations:'为图稿添加文字、标记与路线'}[trigger.dataset.toolGroup];
   for(const item of items)if(item.getAttribute('role')==='menuitemradio')item.setAttribute('aria-checked',String(item===active));
  }
 }

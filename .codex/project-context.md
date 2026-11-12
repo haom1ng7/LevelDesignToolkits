@@ -58,6 +58,7 @@ model → geometry → model-features → curved-geometry → creation-colors
 | SVG 场景、三视图、文字对比色图像 | `render.js`、`render-features.js`、`view-features.js`、`advanced-render.js` |
 | 选择、拖拽、创建和属性操作 | `app.js`、`interactions.js`、`ui-features.js`、`advanced-interactions.js` |
 | 逐点切割与实体拆分 | `cutting-geometry.js` 的材料平面图细分和内置 `cutouts`，`cutting.js` 的剪刀指针、点击闭合/贯穿、预览及原子历史；平面、墙面和墙体占地共享原有实体几何与导出 |
+| 立体基本形体与拖动放置 | `primitive-geometry.js` 生成立方体、锥体、圆柱体和球体的闭合 `solid.mesh`，`primitive-tool.js` 在立体图当前楼层拖动预览/放置；`webgl-viewport.js` 对已验证凸性且未被近裁剪的形体复用单一选中轮廓 |
 | 组件列表范围选择与拖动排序 | `component-list.js`，按当前列表顺序连选，复用 `objects` 顺序与工程历史，宿主携带空洞 |
 | 多选共有属性、三轴变换与批量属性编辑 | `property-inspector.js`，复用 `app.js` 的组件字段及 `world-transform.js` 的本地尺寸约束 |
 | 网格与移动吸附、旋转/大小吸附 | `grid-snapping.js`、`move-snapping.js`、`transform-snapping.js` |

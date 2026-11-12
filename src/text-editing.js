@@ -16,14 +16,15 @@ function beginEditing(o,code=null){
  finishEditing();lastTextClick=null;let target,key;
  if(code){const t=editTarget(code);if(!t?.target||!scene.texts.some(t=>t.edit===code))return;({target,key}=t);curveText=code;eventId=null}
  else{if(!o||o.locked)return;choose(o.id,false,true);target=o;key='text'}
- editing={before:snapshot(),id:o?.id,code,target,key,range:null};const e=$('#inline-editor');$('#inline-edit-shell').hidden=false;e.hidden=false;e.textContent=target[key];positionInlineEditor();e.focus();const range=document.createRange();range.selectNodeContents(e);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);status('直接输入文字 · 右侧调整字号 · 点击外部完成 · Esc 取消');
+ editing={before:snapshot(),id:o?.id,code,target,key,range:null};const e=$('#inline-editor');$('#inline-edit-shell').hidden=false;e.hidden=false;e.textContent=target[key];positionInlineEditor();e.focus();const range=document.createRange();range.selectNodeContents(e);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);status('直接输入文字 · 右侧调整字号 · 点击外部完成 · Esc 取消'+(tool==='text'?'并退出文字工具':''));
 }
 function finishEditing(cancel=false){
  if(!editing)return;const edit=editing;editing=null;$('#inline-edit-shell').hidden=true;$('#inline-editor').hidden=true;
  if(cancel){project=JSON.parse(edit.before);prune();status('已取消文字与字号编辑')}
  else{edit.target[edit.key]=$('#inline-editor').innerText?.replaceAll('\r','')??$('#inline-editor').textContent;if(edit.code?.startsWith('tick:'))edit.target.customLabel=true;history(edit.before)}render();
 }
-function inlineKeys(e){e.stopPropagation();if(composingKey(e))return;if(e.key==='Escape'){e.preventDefault();finishEditing(true)}else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();finishEditing()}}
+function cancelEditing(){finishEditing(true);if(tool==='text')exitCreation();canvasFocus()}
+function inlineKeys(e){e.stopPropagation();if(composingKey(e))return;if(e.key==='Escape'){e.preventDefault();cancelEditing()}else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();finishEditing()}}
 $('#inline-editor').addEventListener('input',()=>{if(!editing)return;editing.target[editing.key]=$('#inline-editor').innerText??$('#inline-editor').textContent;const field=$(editing.code?.startsWith('event:')?'[data-event-name="'+editing.code.slice(6)+'"]':editing.code==='curve:title'?'#curve-title':editing.code==='curve:subtitle'?'#curve-subtitle':editing.code==='axis:x'?'#xAxis-title':editing.code==='axis:y'?'#yAxis-title':editing.code?'#curveText-value':'textarea[data-scope="prop"][data-key="text"]');if(field)field.value=editing.target[editing.key];drawCanvas();positionInlineEditor()});
 $('#inline-editor').addEventListener('keydown',inlineKeys);
 $('#inline-font-size').addEventListener('pointerdown',()=>{if(!editing)return;const s=window.getSelection();if(s.rangeCount&&$('#inline-editor').contains(s.anchorNode))editing.range=s.getRangeAt(0).cloneRange()});

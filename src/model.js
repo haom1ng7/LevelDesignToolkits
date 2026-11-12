@@ -33,9 +33,9 @@ function renameComponents(d,ids,value){
  const name=normalizeName(value);if(!name)throw Error('组件名称不能为空');const selected=new Set(ids),used=new Set(d.objects.filter(o=>!selected.has(o.id)).map(o=>normalizeName(o.name)));
  for(const o of d.objects)if(selected.has(o.id)){o.name=availableName(used,name);used.add(o.name)}
 }
-function nextName(d,type){
+function nextName(d,type,prefix=names[type]||'组件'){
  d.counters=d.counters||{};let n=d.counters[type];if(!Number.isSafeInteger(n)||n<0||n>=Number.MAX_SAFE_INTEGER)n=0;
- const prefix=names[type]||'组件',pattern=new RegExp('^'+prefix+'_?(\\d+)$'),used=new Set(d.objects.map(o=>normalizeName(o.name)));
+ const pattern=new RegExp('^'+prefix+'_?(\\d+)$'),used=new Set(d.objects.map(o=>normalizeName(o.name)));
  for(const name of used){const m=name.match(pattern),value=m&&Number(m[1]);if(Number.isSafeInteger(value)&&value<Number.MAX_SAFE_INTEGER)n=Math.max(n,value)}
  let name;do{name=numberedName(prefix,++n)}while(used.has(name));d.counters[type]=n;return name;
 }

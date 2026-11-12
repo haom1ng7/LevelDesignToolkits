@@ -19,7 +19,10 @@ function gpuObjectData(d,o,g){
  // as GPU buffers. Camera motion must not rebuild an SVG solid scene.
  const vertices=[],vertexIds=new Map(),vertexId=p=>{const key=p.join(',');if(!vertexIds.has(key)){vertexIds.set(key,vertices.length);vertices.push(p)}return vertexIds.get(key)};
  const outlineFaces=faces.map(f=>({...f,normal:M.faceNormal(f.points),indices:f.points.map(vertexId)}));
- const data={signature,positions,colors,edges,edgeColors,min,max,vertices,outlineFaces,center:min.map((v,i)=>(v+max[i])/2),opacity:o.opacity??1};g.cache.set(o.id,data);g.stats.geometryBuilds++;return data;
+ // A persisted primitive tag is only a hint: prove convexity against every face plane.
+ const tolerance=Math.max(1,...max.map((v,i)=>v-min[i]))*1e-7;
+ const convex=o.type==='solid'&&!o.freeVertices&&Object.hasOwn(M.primitiveNames,o.primitive)&&outlineFaces.every(f=>!f.holes.length&&vertices.every(p=>f.normal[0]*(p[0]-f.points[0][0])+f.normal[1]*(p[1]-f.points[0][1])+f.normal[2]*(p[2]-f.points[0][2])<=tolerance));
+ const data={signature,positions,colors,edges,edgeColors,min,max,vertices,outlineFaces,convex,center:min.map((v,i)=>(v+max[i])/2),opacity:o.opacity??1};g.cache.set(o.id,data);g.stats.geometryBuilds++;return data;
 }
 function syncGPUGeometry(d,g){
  if((cameraKeys.size||drag?.kind==='orbit')&&g.doc===d.id&&g.signature)return;
@@ -71,7 +74,7 @@ function gpuSelectionOutlines(d,g,b,overlay){
    if(complete)for(const i of face.indices)vertices.add(i);else clipped.push(...poly);
    if(material){const cutouts=face.holes.map(h=>M.clipPolygon(h,b)).filter(h=>h.length>=3).map(h=>h.map(p=>M.project(p,b)));regions.push({poly,cutouts});paths.push([R.path(poly,true),...cutouts.map(h=>R.path(h,true))].join(' '))}
   }
-  const points=[...[...vertices].map(i=>projected[i]),...clipped];if(points.length)outlines.set(o.id,{poly:M.hull(points),...(material?{paths,regions}:{})});
+  const points=[...[...vertices].map(i=>projected[i]),...clipped];if(points.length)outlines.set(o.id,{poly:M.hull(points),...(material?{paths,regions,convex:data.convex&&depth.every(z=>z>=b.near)}:{})});
  }
  return {...overlay,outlines};
 }
@@ -89,7 +92,7 @@ function drawGPUViewport(){
  const overlay=R.scene(annotations,view,options);scene=overlay;
  // Direct route handles use the annotation scene. Resolve solid surfaces only
  // at the pointer when dragging a node, rather than projecting every solid per frame.
- if(drawing||creationTools.includes(tool))scene=buildScene();
+ if(drawing||creationTools.includes(tool)&&!primitiveTools.includes(tool))scene=buildScene();
  else if(selection.some(id=>{const o=d.objects.find(o=>o.id===id);return o?.type==='hole'&&!selection.includes(o.host)})){
   const ids=new Set(selection);for(const o of d.objects)if(ids.has(o.id)&&o.host)ids.add(o.host);
   const objects=d.objects.filter(o=>(ids.has(o.id)||ids.has(o.host))&&!['text','marker','route'].includes(o.type));
