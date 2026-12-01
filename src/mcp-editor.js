@@ -28,7 +28,7 @@ async function mcpDispatch(method,args={}){
   if(args.mode!==undefined&&!['plan','elevation','solid'].includes(args.mode))throw Error('mode 无效');
   const target=project.documents.find(d=>d.id===(args.documentId??current));
   if(!target)throw Error('请先创建图稿');
-  if(args.mode&&target.type==='curve'&&args.mode!=='plan')throw Error('曲线图只支持平面视图');
+  if(args.mode&&target.type!=='space'&&args.mode!=='plan')throw Error('当前图稿只支持平面视图');
   if(args.ids!==undefined&&(!Array.isArray(args.ids)||args.ids.some(id=>!target.objects.some(o=>o.id===id))))throw Error('选择的组件不存在');
   if(args.documentId!==undefined&&args.documentId!==current)switchDocument(args.documentId);
   if(args.mode!==undefined){view={mode:args.mode,side:'front',azimuth:35,elevation:35,scope:'all'};tool='select'}

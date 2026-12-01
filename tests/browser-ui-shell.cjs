@@ -12,6 +12,11 @@ const url=pathToFileURL(path.join(__dirname,'../dist/index.html')).href;
  const browser=await chromium.launch({headless:true,...(process.env.STUDIO_BROWSER?{executablePath:process.env.STUDIO_BROWSER}:{channel:'chrome'})});
  const errors=[],network=[];
  const track=page=>{page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url())});page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})};
+ const inspectorColors=page=>page.locator('.inspector-heading').evaluate(heading=>({
+  background:getComputedStyle(heading).backgroundColor,
+  title:getComputedStyle(heading.querySelector('.ui-pair > span:last-child')).color,
+  label:getComputedStyle(heading.querySelector('.ui-eyebrow')).color
+ }));
  const bounds=async(page,label)=>{
   const result=await page.evaluate(()=>{
    const clipped=[...document.querySelectorAll('button,select,input,textarea')].filter(el=>!el.closest('#canvas,[inert],.canvas-top')).filter(el=>{const r=el.getBoundingClientRect();return r.width&&r.height&&r.bottom>0&&r.top<innerHeight}).filter(el=>{const r=el.getBoundingClientRect();return r.left<-.5||r.right>innerWidth+.5}).map(el=>el.id||el.textContent.trim().slice(0,20));
@@ -37,8 +42,10 @@ const url=pathToFileURL(path.join(__dirname,'../dist/index.html')).href;
   await page.emulateMedia({colorScheme:'light'});await page.setViewportSize({width:1440,height:1000});
   await page.locator('#welcome [data-template="space"]').click();
   assert.equal(await page.locator('[data-view="plan"]').getAttribute('aria-pressed'),'true');
+  const lightInspector=await inspectorColors(page);
   const state=await page.evaluate(()=>({json:JSON.stringify(SpatialEditor.project),undo:SpatialEditor.undoCount,background:SpatialEditor.document.background}));
   await page.locator('#theme-toggle').click();assert.equal(await page.locator('#theme-toggle').getAttribute('aria-pressed'),'true');
+  const darkInspector=await inspectorColors(page);
   assert.deepEqual(await page.evaluate(()=>({json:JSON.stringify(SpatialEditor.project),undo:SpatialEditor.undoCount,background:SpatialEditor.document.background})),state,'theme never edits artwork/history');
   await page.reload();assert.equal(await page.locator('#theme-toggle').getAttribute('aria-pressed'),'true','theme persists on reload');
   // Autostorage is delayed; create a fresh drawing through the UI if reload preceded it.
@@ -74,8 +81,10 @@ const url=pathToFileURL(path.join(__dirname,'../dist/index.html')).href;
   await page.locator('[data-action="export-close"]').first().click();
   await page.setViewportSize({width:1440,height:1000});assert.equal(await page.locator('#workspace-tools').evaluate(el=>el.inert),false,'desktop sidebars regain focus');
   await page.locator('[data-action="new"]').click();await page.locator('#new-name').fill('关卡体验曲线');await page.locator('#new-dialog [data-template="curve"]').click();
-  await page.locator('#theme-toggle').click();await page.waitForTimeout(220);await page.screenshot({path:path.join(out,'curve-dark.png')});
-  await page.locator('#theme-toggle').click();await page.waitForTimeout(220);await page.screenshot({path:path.join(out,'curve-light.png')});await bounds(page,'desktop curve');
+  await page.locator('#theme-toggle').click();await page.waitForTimeout(220);assert.deepEqual(await inspectorColors(page),darkInspector,'curve and space inspector colors match in the dark theme');
+  await page.screenshot({path:path.join(out,'curve-dark.png')});
+  await page.locator('#theme-toggle').click();await page.waitForTimeout(220);assert.deepEqual(await inspectorColors(page),lightInspector,'curve and space inspector colors match in the light theme');
+  await page.screenshot({path:path.join(out,'curve-light.png')});await bounds(page,'desktop curve');
   for(const width of [360,430,768,1024,1440]){await page.setViewportSize({width,height:1000});await bounds(page,'curve '+width)}
   assert.equal(await page.locator('#workspace-count').textContent(),String(await page.evaluate(()=>SpatialEditor.document.curve.events.length)),'readout uses real event count');
   const house=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/空间图示例.json'),'utf8'));await page.evaluate(p=>SpatialEditor.loadProject(p),house);await page.locator('[data-view="solid"]').click();await page.waitForTimeout(220);await page.screenshot({path:path.join(out,'workspace-light.png')});

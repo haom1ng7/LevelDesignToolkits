@@ -68,7 +68,15 @@ const withinToolbar=el=>{const a=el.getBoundingClientRect(),b=el.closest('.canva
   assert(Math.abs((await page.locator('#stage').boundingBox()).height-stageBefore)<1,'creation options consume no extra row');
   assert(await page.locator('#creation-shape').evaluate(withinToolbar));
   await page.locator('.canvas-top').screenshot({path:path.join(out,'creation-options-portrait.png')});
-  await page.evaluate(()=>SpatialEditor.createDocument('curve','单行工具栏曲线检查'));assert(!(await page.locator('#space-options').isVisible()));
+  const spaceId=await page.locator('#document-select').inputValue();
+  await page.evaluate(()=>SpatialEditor.createDocument('curve','单行工具栏曲线检查'));
+  for(const width of [390,1440]){
+   await page.setViewportSize({width,height:900});
+   assert.equal(await page.locator('.header-title small:visible').count(),0,'curve title has no subtitle');
+   assert.deepEqual(await page.locator('.canvas-top :is(button,input,select):visible').allTextContents(),['曲线图'],'curve toolbar only shows the view label');
+  }
+  await page.locator('#document-select').selectOption(spaceId);
+  assert(await page.locator('#geometry-snap').isVisible(),'spatial controls return when switching back');
   await page.locator('[data-action="fit"]').click();
   const touch=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,colorScheme:'dark'});
   await touch.addInitScript(suppressPersistence);const phone=await touch.newPage();track(phone);await phone.goto(url);await phone.locator('#welcome [data-template="space"]').tap();
@@ -76,7 +84,7 @@ const withinToolbar=el=>{const a=el.getBoundingClientRect(),b=el.closest('.canva
   await phone.locator('[data-action="fit"]').tap();assert(await phone.locator('[data-action="fit"]').evaluate(withinToolbar));
   assert((await phone.locator('#stage').boundingBox()).height>250,'touch drawing space remains usable');
   assert.deepEqual(errors,[]);assert.deepEqual(network,[]);
-  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({layouts,heightGain,checks:['single row in plan/elevation/solid','keyboard Tab and Enter scroll to final action','height/stair toggles and undo','creation shape without extra height','curve hides spatial switches','touch reaches final action'],errors,network},null,2));
+  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({layouts,heightGain,checks:['single row in plan/elevation/solid','keyboard Tab and Enter scroll to final action','height/stair toggles and undo','creation shape without extra height','curve shows only the view label at 390px and 1440px; space controls return','touch reaches final action'],errors,network},null,2));
   console.log(`PASS single-row toolbar: ${layouts.length} viewport/theme/mode layouts; keyboard, touch, toggles/undo, creation and curve actions; desktop canvas gains ${heightGain?.toFixed(1)??'n/a'}px; no errors or network. Evidence: qa/single-row-toolbar/.`);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

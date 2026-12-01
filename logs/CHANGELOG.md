@@ -1340,3 +1340,36 @@
 - 验证：新增 node tests/browser-text-editing.cjs 在修复前复现 pointerdown 后行内编辑焦点丢失；修复后在真实 Chrome 中完整通过，覆盖平面图、立体图、曲线图及 700px 窄屏的菜单选择、按下/松开焦点、默认文字替换、直接中英文输入、字号调整、Ctrl＋Enter 提交、创建/编辑的撤销重做、字号框与文字框内一次 Esc 退出、退出后画布点击不再创建文字、已有文字实际双击编辑及取消、焦点移至画布后的文档 Esc 和放置前 Esc。中文输入法组合事件使用模拟事件检查保护，无页面异常或网络请求；报告及已查看的截图位于 qa/text-editing/。首次扩展撤销断言遇到曲线对象 floor: undefined 与 JSON 历史省略字段的比较差异，将测试对象按工程 JSON 语义规范化后完整重跑通过。
 - 验证：npm run build 通过；node tests/verify-v9.cjs、node tests/verify-v10.cjs 通过；npm test 全部 33 组应用回归通过。使用 C:/Users/Prtswang/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe -X utf8 tools/build-manual.py 同步生成 8 节教程与 7 段离线媒体；内联 Node 校验确认内置帮助与两份外部教程的文字说明一致、7 组 GIF/PNG 资源齐全。git diff --check 通过，仅有既有 LF/CRLF 提示。
 - 未运行：操作系统真实中文输入法候选交互、浏览器实际导出下载、发布归档及远端部署；本次修复文字焦点与退出流程，输入法组合保护由事件回归覆盖，导出逻辑未改变。
+
+## 2026-12-01 · 修复曲线图属性标题栏的主题配色
+
+- 变更：曲线图右上角“属性与设置”标题栏沿用空间图的主题底色、标题色和英文标签色，切换界面主题时同步更新。窄屏打开属性面板后也使用相同配色。
+- 影响文件：src/endfield-shell.css、docs/UI设计说明.md、tests/browser-ui-shell.cjs、dist/index.html。
+- 验证：npm run build 通过。使用 Playwright 驱动本机 Chrome 对照 HEAD 与重建页面，360px 和 1440px 窗口下均复现原版浅色主题黑底（#2d2e2a），修复版浅色底为 #efefea、深色底为 #242521，标题和英文标签颜色均符合主题。
+- 验证：node tests/browser-ui-shell.cjs 的新增深浅主题配色断言修复后通过。整套界面检查随后在手机按钮 44px 触控尺寸断言处失败；原版与修复版的撤销、重做、主题切换按钮宽度同为 39.59375px。未运行 npm test，本次改动仅涉及标题栏样式。
+
+## 2026-12-01 · Logo 下方横线增加紫色和青色短段
+
+- 变更：顶栏下方的 3 px 横线从左起依次显示 48 px 紫色、48 px 青色，其余宽度沿用原有信号黄。紫色和青色取自参考图。
+- 影响文件：src/endfield-shell.css、dist/index.html。
+- 验证：npm run build 通过。逐像素核对本次 Chrome 截图，390 px 与 1440 px 宽度的深浅主题均显示预期的三段颜色、长度和厚度（各 RGB 通道容差 1）。node tests/browser-ui-shell.cjs 在已有的手机按钮 44 px 触控尺寸断言处停止，实测部分按钮宽 39.59375 px。未运行 npm test，本次仅调整顶栏边线样式。
+
+## 2026-12-01 · 补齐 Logo 横线开头的深灰色短段
+
+- 变更：顶栏横线从左到右依次为深灰、紫、青、黄。深灰色从参考图取样为 #505050，前三段各长 48 px，黄色延伸到右边缘，全线厚 3 px。
+- 影响文件：src/endfield-shell.css、dist/index.html。
+- 验证：npm run build 通过。使用 Playwright 驱动 Chrome 打开新构建并逐像素检查横线，390 px 和 1440 px 两种屏宽下的深浅主题均通过颜色、分界和厚度检查。未运行全套回归，本次改动仅涉及顶栏边线配色。
+
+## 2026-12-01 · 精简曲线图标题与画布工具栏
+
+- 变更：删除曲线图标题下方的“曲线图 / 阶段与事件”小字。曲线图的画布工具栏只显示左侧“曲线图”，隐藏右侧整组吸附、网格、背景与取景控件；切换回空间图时自动恢复对应工具。同步更新界面设计说明、内外教程和离线网页。
+- 影响文件：src/app.js、src/editor.html、src/editor.css、src/endfield-shell.css、src/help/content.json、tests/browser-toolbar.cjs、docs/UI设计说明.md、docs/使用说明.md、docs/使用说明.html、dist/index.html。
+- 验证：npm run build 通过；node tests/browser-toolbar.cjs 在 Chrome 通过，覆盖曲线图在 390px 与 1440px 宽度下的标题、可见工具及切回空间图后的控件，另检查空间三视图 60 组窗口与主题组合。npm test 全部 33 组通过。npm run manual 遇到系统 Python 商店占位入口，改用本机已有 Python 执行 tools/build-manual.py 成功，生成 8 节教程与 7 段离线 GIF；rg 确认新说明出现在内置帮助、离线网页及两份外部教程。未运行发布归档，本次交付为本地界面修改。
+
+## 2026-12-01 · 新增流程图，统一流程图与曲线图的 Apple 风格图稿
+
+- 变更：在首页和“新增图稿”中提供流程图。“流程”工具组可将开始/结束、处理、判断、输入/输出四种符号拖到画板，也支持点击放置和拖出指定尺寸。属性栏可转换类型、编辑文字及配色。选中符号后，四向圆形加号各可创建一个处理符号和指向它的箭头，一次撤销可同时收回两者。
+- 变更：箭头工具可点选或拖接两个符号。箭头属性可更换端点、直线/直角路径、箭头位置及大小、线宽、线型、颜色和逐行分支条件。符号移动或转换后，连接跟随边界；复制成组符号会重建其内部连接，删除符号会清理关联箭头。流程图支持 JSON、暂存、撤销重做和 PNG/SVG 导出。
+- 变更：两类图稿共用系统字体与蓝色强调。流程符号使用浅灰填充、细描边，曲线图采用分层字重、淡网格、空心事件节点和按线色绘制的渐变填充。已有工程保存的线色和字号继续生效，编辑手柄与加号只在画板显示。
+- 影响文件：src/model.js、src/model-features.js、src/geometry.js、src/render.js、src/flowchart.js、src/flowchart-tools.js、src/app.js、src/interactions.js、src/advanced-interactions.js、src/editor.html、src/endfield-shell.css、src/ui-shell.js、src/export-preview.js、src/usage-help.js、src/help/content.json、src/mcp-*.js、tools/mcp/tools.mjs、tools/build.mjs、tests/browser-flowchart.cjs、docs/使用说明.md、docs/使用说明.html、dist/index.html。
+- 验证：npm run build、npm test、npm run test:mcp 通过。node tests/browser-flowchart.cjs 在真实 Chrome 中验证工具栏拖放、四向扩展、取消、符号转换、连线、条件、多对象粘贴及端点重映射、历史恢复、窄屏创建，以及混合工程 JSON 下载、导入和刷新恢复。实际下载并查看了曲线图和流程图的 PNG，同时检查两类 SVG 的样式和编辑控件排除。node tests/browser-empty-project.cjs、node tests/browser-tool-groups.cjs、node tests/browser-endfield-workbench.cjs 通过。npm run manual 首次因系统 Python 是商店占位入口而失败，改用本机内置 Python 执行同一 tools/build-manual.py 后成功生成两份教程。浏览器验收使用本机 Chrome，未运行 Safari 或 Firefox。

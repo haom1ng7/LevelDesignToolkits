@@ -8,10 +8,10 @@ function setShellPane(name){if(!['tools','canvas','properties'].includes(name))r
 // Presentation changes follow real editor state, without per-frame observers or save writes.
 let shellComposition='';
 function syncShellComposition(d){
- const mode=d?.curve?'curve':d?view.mode:'empty',key=[current,mode,view.side,panel].join(':');
+ const mode=d?.type==='flowchart'?'flowchart':d?.curve?'curve':d?view.mode:'empty',key=[current,mode,view.side,panel].join(':');
  document.body.dataset.workspaceMode=mode;document.body.dataset.shellTool=tool;document.body.dataset.inspector=panel;
  document.body.dataset.hasSelection=String(!!(selection.length||eventId));
- const labels={empty:'START',plan:'PLAN',elevation:'ELEVATION',solid:'VOLUME',curve:'RHYTHM'};
+ const labels={empty:'START',plan:'PLAN',elevation:'ELEVATION',solid:'VOLUME',curve:'RHYTHM',flowchart:'FLOWCHART'};
  $('#shell-view-index').textContent=d?String(project.documents.findIndex(item=>item.id===d.id)+1).padStart(2,'0'):'00';$('#shell-mode-label').textContent=labels[mode];
  if(key!==shellComposition){
   shellComposition=key;
@@ -27,7 +27,7 @@ function updateShell(){
  $('#workspace-count').textContent=d?.curve?d.curve.events.length:d?d.objects.length:project.documents.length;
  $('#workspace-count-label').textContent=d?.curve?'个事件':d?'个组件':'张图稿';
  $('#document-select').disabled=!project.documents.length;$('#layer-filter').disabled=!d;
- $('#drawing-hint [data-action="finish"]').hidden=drawing?.kind==='freehand';
+ $('#drawing-hint [data-action="finish"]').hidden=['freehand','flow-link'].includes(drawing?.kind);
  $('[data-action="new"]').disabled=project.documents.length>=30;
  for(const attr of ['tool','view','side','panel','background'])document.querySelectorAll('[data-'+attr+']').forEach(b=>b.setAttribute('aria-pressed',String(b.classList.contains('active'))));
  document.querySelectorAll('[data-layer]').forEach(b=>{b.setAttribute('aria-pressed',String(selection.includes(b.dataset.layer)))});
@@ -50,7 +50,7 @@ function syncToolGroups(){
  for(const group of toolGroups){
   const trigger=group.querySelector('[data-tool-group]'),items=[...group.querySelectorAll('[data-tool]')],active=items.find(b=>b.dataset.tool===tool);
   trigger.disabled=items.every(b=>b.disabled);trigger.classList.toggle('active',!!active);
-  trigger.title=trigger.disabled?'当前图稿或视图不支持此组工具':active?toolDescription(active.dataset.tool):{shapes:'创建不同轮廓的平面组件',buildings:'创建墙壁与不同类型的梯子',primitives:'在立体图中拖动放置基本形体',sets:'计算实体间的交集与差集',annotations:'为图稿添加文字、标记与路线'}[trigger.dataset.toolGroup];
+  trigger.title=trigger.disabled?'当前图稿或视图不支持此组工具':active?toolDescription(active.dataset.tool):{flow:'放置流程符号并连接箭头',shapes:'创建不同轮廓的平面组件',buildings:'创建墙壁与不同类型的梯子',primitives:'在立体图中拖动放置基本形体',sets:'计算实体间的交集与差集',annotations:'为图稿添加文字、标记与路线'}[trigger.dataset.toolGroup];
   for(const item of items)if(item.getAttribute('role')==='menuitemradio')item.setAttribute('aria-checked',String(item===active));
  }
 }

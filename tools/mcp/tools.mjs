@@ -3,7 +3,7 @@ const operation={type:'object',additionalProperties:false,required:['op'],proper
  op:{type:'string',enum:['create_document','update_document','delete_document','create_floor','update_floor','delete_floor','create_object','update_object','delete_objects','move_objects','set_curve']},
  documentId:{...string,description:'省略时使用当前图稿；批内新建图稿后使用新图稿。'},
  id:{...string,description:'新建时可指定唯一 ID；更新/删除时为目标 ID。'},
- type:{type:'string',enum:['space','curve','plane','wall','stairs','ladder','spiral','hole','route','text','marker']},
+ type:{type:'string',enum:['space','curve','flowchart','flowNode','flowArrow','plane','wall','stairs','ladder','spiral','hole','route','text','marker']},
  name:string,props:{...record,description:'先用 studio_get_schema 查询原生字段与示例；数组整体替换。'},
  ids:{type:'array',items:string,minItems:1,maxItems:3000},delta:{type:'array',items:{type:'number'},minItems:3,maxItems:3}
 }};
