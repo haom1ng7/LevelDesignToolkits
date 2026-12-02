@@ -1526,3 +1526,9 @@
 - 变更：网页标题、页首版本标识及新工程默认保存文件名更新为 v1.3，npm 包版本更新为 1.3.0。
 - 影响文件：`package.json`、`package-lock.json`、`src/editor.html`、`src/project-saving.js`、`dist/index.html`、界面设计说明、项目上下文和浏览器版本断言。
 - 验证：`npm run build` 通过；Node/jsdom 核对离线网页标题、版本标识、建议文件名及包和锁文件版本通过；`node tests/browser-project-saving.cjs` 通过。完整 `npm test` 未运行，本次仅调整产品版本标识与默认文件名。
+
+## 2026-12-02 · GitHub Pages 改从 main 部署
+
+- 变更：推送到 `main` 时自动发布已构建的 `dist/`，同时支持在 Actions 中手动触发。
+- 影响文件：`.github/workflows/deploy.yml`、`README.md`、`logs/CHANGELOG.md`。
+- 验证：使用 Python/PyYAML 解析工作流，确认 `main` 推送触发、手动触发、发布步骤与 `dist/index.html` 入口，核对 README 分支说明。未运行应用构建和回归，本次只调整部署触发分支。

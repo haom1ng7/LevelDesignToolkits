@@ -140,7 +140,7 @@ python -X utf8 tools/package-release.py
 
 发布脚本将离线 HTML、网页 ZIP、教程、示例、源码 ZIP 和 SHA-256 校验值整理到 `release/`，不需要额外的应用运行时，不会自动上传或部署。源码归档包含 `logs/CHANGELOG.md` 和回归测试所需的脚本。
 
-静态部署可使用 `dist/index.html`；当前 GitHub Pages 配置位于 `.github/workflows/deploy.yml`，从 `master` 分支推送或手动触发。启用 Pages 和上传下载附件的操作参考[发布指南](docs/GitHub发布指南.md)。
+静态部署可使用 `dist/index.html`；当前 GitHub Pages 配置位于 `.github/workflows/deploy.yml`，从 `main` 分支推送或手动触发。启用 Pages 和上传下载附件的操作参考[发布指南](docs/GitHub发布指南.md)。
 
 ### 可重新生成的文件
 
