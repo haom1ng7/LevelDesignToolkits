@@ -6,7 +6,7 @@
 
 ## 项目概况
 
-- 名称：关卡设计工具箱 / Level Design Toolkits；npm 包名 `level-design-toolkits`，当前产品版本 `1.2.0`。
+- 名称：关卡设计工具箱 / Level Design Toolkits；npm 包名 `level-design-toolkits`，当前产品版本 `1.3.0`。
 - 用途：供关卡策划绘制空间布局和游玩节奏，包括空间三视图、楼层与组件、节奏/压力曲线，以及 JSON 工程保存和 PNG/SVG 导出。
 - 项目只交付浏览器网页，采用原生 JavaScript、HTML、CSS 与 SVG；透视立体图使用 Three.js / WebGL。构建后是可离线打开的单个 `dist/index.html`，无需后端。
 - 直接依赖为 `three`、`terser`、`jsdom`、`playwright-core`；后三者用于构建与测试，版本由 `package-lock.json` 锁定。
@@ -74,7 +74,7 @@ model → geometry → model-features → curved-geometry → creation-colors
 
 ## 数据与交互约定
 
-- 当前工程格式为 `format: "level-spatial-editor"`、`version: 7`。产品版本 `1.2.0`、文件名中的 v9/v10 与工程格式版本含义不同。
+- 当前工程格式为 `format: "level-spatial-editor"`、`version: 7`。产品版本 `1.3.0`、文件名中的 v9/v10 与工程格式版本含义不同。
 - 空间图的 `gridSize` 表示每格虚幻单位，默认 100，允许 1–10000 的整数，随 JSON、暂存和撤销保存；旧工程缺省为 100。网格显示与网格吸附独立开关，网格吸附启动时默认关闭，可手动开启。网格吸附优先于组件边吸附，新建实体取整格尺寸，移动按主组件包围框边界对齐，画布尺寸手柄按当前网格取整，Ctrl 暂停；属性编辑器的尺寸输入和数值拖动不按网格取整，单选、多选均允许有效的非整格或小于一格尺寸。已有组件不会在切换开关时批量修改。
 - 工程包含 `documents` 和可选的 `activeDocument`；图稿类型为 `space` 或 `curve`。空间对象包含平面、墙壁、宿主空洞、楼梯、爬梯、旋转楼梯、文字、路线及标记。
 - 导入和启动恢复通过 `StudioModel.validate` 完成校验/迁移；修改数据结构时应一起检查各层校验包装和旧工程兼容性。

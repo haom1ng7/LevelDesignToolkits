@@ -19,7 +19,7 @@ with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
  z.writestr('关卡设计工具箱/index.html',html)
  for name in ['LICENSE','THIRD_PARTY_NOTICES.md','docs/使用说明.html']:
   z.write(root/name,'关卡设计工具箱/'+name)
- z.write(root/'data/曲线图示例.json','关卡设计工具箱/曲线图示例.json')
+ z.write(root/'data/曲线图示例.json','关卡设计工具箱/节奏图示例.json')
  z.write(root/'data/空间图示例.json','关卡设计工具箱/空间图示例.json')
  z.writestr('关卡设计工具箱/开始使用.txt','完整解压后使用 Chrome 或 Edge 打开 index.html。\n程序顶部使用说明或F1打开完整离线教程。\n保存工程JSON用于长期备份。工具快捷键使用英文输入法。\n')
 with zipfile.ZipFile(archive) as z:
@@ -30,8 +30,8 @@ with zipfile.ZipFile(archive) as z:
 (out/f'关卡设计工具箱_v{display_version}.html').write_bytes(html)
 shutil.copyfile(root/'docs/使用说明.html',out/'使用说明.html')
 shutil.copyfile(root/'data/空间图示例.json',out/'空间图示例.json')
-shutil.copyfile(root/'data/曲线图示例.json',out/'曲线图示例.json')
+shutil.copyfile(root/'data/曲线图示例.json',out/'节奏图示例.json')
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-artifacts=[source,archive,out/f'关卡设计工具箱_v{display_version}.html',out/'使用说明.html',out/'空间图示例.json',out/'曲线图示例.json']
+artifacts=[source,archive,out/f'关卡设计工具箱_v{display_version}.html',out/'使用说明.html',out/'空间图示例.json',out/'节奏图示例.json']
 (out/'SHA256SUMS.txt').write_text(''.join(sha(p)+'  '+p.name+'\n' for p in sorted(artifacts)),encoding='utf-8')
 print(json.dumps({'sourceFiles':len(files),'downloads':{p.name:p.stat().st_size for p in artifacts}},ensure_ascii=False))

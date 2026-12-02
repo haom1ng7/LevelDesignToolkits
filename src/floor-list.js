@@ -4,8 +4,12 @@ function resetFloorListSelection(){floorListState=null;delete view.floorIds}
 function floorListIds(){const d=doc();return floorListState?.doc===current?floorListState.ids.filter(id=>d?.floors?.some(f=>f.id===id)):d?.floors?[d.activeFloor]:[]}
 function renderFloors(d){
  if(floorOrderDrag)finishFloorOrder(true);
- const selectedIds=floorListIds();if(d?.floors)view.floorIds=[...selectedIds];else delete view.floorIds;
- $('#floors').innerHTML=d?.floors?d.floors.map((f,i)=>{
+ const enabled=d?.type==='space';
+ $('#floor-panel [data-action="add-floor"]').disabled=!enabled;
+ $('#ghost').disabled=!enabled;
+ const selectedIds=floorListIds();if(enabled)view.floorIds=[...selectedIds];else delete view.floorIds;
+ if(rowRename?.kind==='floor')finishRowRename(true);
+ $('#floors').innerHTML=enabled?d.floors.map((f,i)=>{
   const shortcut=i<10?String((i+1)%10):'',hint=`楼层列表中的第 ${i+1} 层`;
   return `<div class="floor-row"><button data-floor="${f.id}" class="${selectedIds.includes(f.id)?'active':''}" aria-pressed="${selectedIds.includes(f.id)}" aria-current="${d.activeFloor===f.id}" ${shortcut?`aria-keyshortcuts="${shortcut}"`:''} style="touch-action:none;user-select:none" title="${hint}">${R.esc(f.name)}<small>${+f.height.toFixed(1)}</small></button><button data-floor-visible="${f.id}" title="楼层${f.visible?'当前可见':'当前隐藏'}"><span class="visibility-dot" aria-hidden="true">${f.visible?'●':'○'}</span></button></div>`;
  }).join(''):'';
@@ -27,14 +31,14 @@ function chooseFloor(id){
  floorSelection=id;eventId=null;vertexIndex=null;curveText=null;curveSelected=false;tool='move';canvas.style.cursor='default';render();persist();
 }
 function floorShortcut(e){
- if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||composingKey(e)||!/^\d$/.test(e.key)||!doc()?.floors||floorOrderDrag?.moved||layerOrderDrag?.moved)return false;
+ if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||composingKey(e)||!/^\d$/.test(e.key)||doc()?.type!=='space'||floorOrderDrag?.moved||layerOrderDrag?.moved)return false;
  const target=doc().floors[e.key==='0'?9:Number(e.key)-1];if(!target)return false;
  e.preventDefault();if(!e.repeat){rowStamp=null;chooseFloor(target.id);canvasFocus()}return true;
 }
 function previewFloorOrder(a){
  if(floorOrderDrag!==a||!a.moved)return;
  if(a.doc!==current||a.before!==snapshot()||!a.row.isConnected){finishFloorOrder(true);return}
- const [x,y]=a.last,list=$('#floors'),b=list.getBoundingClientRect(),pane=list.closest('aside').getBoundingClientRect(),top=Math.max(b.top,pane.top,0),bottom=Math.min(b.bottom,pane.bottom,innerHeight);
+ const [x,y]=a.last,list=$('#floors'),b=list.getBoundingClientRect(),top=Math.max(b.top,0),bottom=Math.min(b.bottom,innerHeight);
  a.ghost.style.left=clamp(x+12,4,Math.max(4,innerWidth-a.ghost.offsetWidth-4))+'px';a.ghost.style.top=clamp(y+12,4,Math.max(4,innerHeight-a.ghost.offsetHeight-4))+'px';
  a.target=null;a.line.hidden=true;if(x<b.left||x>b.right||y<top||y>bottom)return;
  const candidates=doc().floors.filter(f=>!a.ids.includes(f.id)).map(f=>({id:f.id,box:document.querySelector(`[data-floor="${f.id}"]`).closest('.floor-row').getBoundingClientRect()}));
@@ -43,7 +47,7 @@ function previewFloorOrder(a){
 }
 function scrollFloorOrder(a){
  if(floorOrderDrag!==a)return;
- const pane=$('#floors').closest('aside'),b=pane.getBoundingClientRect(),[x,y]=a.last,edge=36;
+ const pane=$('#floors'),b=pane.getBoundingClientRect(),[x,y]=a.last,edge=Math.min(36,b.height/3);
  if(x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom){const dy=y<b.top+edge?-Math.ceil((b.top+edge-y)/3):y>b.bottom-edge?Math.ceil((y-b.bottom+edge)/3):0;if(dy){pane.scrollTop+=dy;previewFloorOrder(a)}}
  a.frame=requestAnimationFrame(()=>scrollFloorOrder(a));
 }

@@ -13,8 +13,23 @@ function gizmoCenter(){const p=d.querySelector('[data-transform-center]');assert
 function rotateGesture(axis,angle,props={},cancel=false){key('e');assert.equal(A.tool,'rotate');const root=d.querySelector(`[data-world-rotate="${axis}"]`),numbers=root.querySelector('.gizmo-axis').getAttribute('d').match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi).map(Number),points=Array.from({length:numbers.length/2},(_,i)=>numbers.slice(i*2,i*2+2));const p=points[0],roots=A.selection.ids.filter(id=>types.includes(object(id).type)),center=roots.length===1?localPivot(object(roots[0])):extents(roots.flatMap(id=>M.geometry(A.document,object(id)).flatMap(f=>f.points))).min,radius=A.camera.w/1000*76;
  const q=a=>M.project(M.add(center,M.mul(M.add(M.mul(axes[(axis+1)%3],Math.cos(a)),M.mul(axes[(axis+2)%3],Math.sin(a))),radius)),A.scene.basis);pointer('pointerdown',q(0),root,props);for(let i=1;i<=10;i++)pointer('pointermove',q(angle*i/10),c,props);pointer(cancel?'pointercancel':'pointerup',q(angle),c,props);return center}
 function chooseCorner(index=7){const g=d.querySelector(`[data-solid-corner="${index}"]`),circle=g.querySelector('circle'),p=[+circle.getAttribute('cx'),+circle.getAttribute('cy')];pointer('pointerdown',p,g);pointer('pointerup',p);return p}
-function resizeAxis(axis,amount,props={},cancel=false){key('r');assert.equal(A.tool,'size');const g=d.querySelector('[data-solid-size-axis="'+axis+'"]');assert(g,'available local size axis');const o=object(A.selection.ids.find(id=>types.includes(object(id).type))),corner=localPivot(o),delta=M.mat(o.orientation,M.mul(axes[axis],amount)),p=M.project(corner,A.scene.basis),q=M.project(M.add(corner,delta),A.scene.basis);pointer('pointerdown',p,g,props);pointer('pointermove',q,c,props);pointer(cancel?'pointercancel':'pointerup',q,c,props)}
+function resizeAxis(axis,amount,props={},cancel=false,mode='size'){if(mode==='size')key('r');else A.setTool(mode);assert.equal(A.tool,mode);const g=d.querySelector('[data-solid-size-axis="'+axis+'"]');assert(g,'available local size axis');const o=object(A.selection.ids.find(id=>types.includes(object(id).type))),corner=localPivot(o),delta=M.mat(o.orientation,M.mul(axes[axis],amount)),p=M.project(corner,A.scene.basis),q=M.project(M.add(corner,delta),A.scene.basis);pointer('pointerdown',p,g,props);pointer('pointermove',q,c,props);pointer(cancel?'pointercancel':'pointerup',q,c,props)}
 try{
+ // The explicit Scale tool uses the same world anchor but only changes transform multipliers.
+ {
+  blank();const box=M.createPrimitive(A.document,'cube',[420,350,20],[90,50,30]);
+  box.orientation=M.axisRotation([0,0,1],.31);box.scale=[-2,1.25,.75];
+  A.document.objects.push(box);A.select(box.id,false,true);
+  const fixed=localPivot(box),before=JSON.stringify(box);
+  resizeAxis(0,-45,{},false,'scale');
+  const scaled=object(box.id);vector(scaled.geometry.size,[90,50,30],'geometry retained');
+  vector(scaled.scale,[-2.5,1.25,.75],'world movement converted to multiplier');
+  vector(localPivot(scaled),fixed,'scale anchor');A.command('undo');
+  assert.equal(JSON.stringify(object(box.id)),before);
+  A.select(box.id,false,true);resizeAxis(0,-30);
+  const resized=object(box.id);vector(resized.scale,[-2,1.25,.75],'size retained scale');
+  vector(resized.geometry.size,[105,50,30],'world movement converted to base size');vector(localPivot(resized),fixed,'size anchor');
+ }
  // Every main gizmo uses the same bounding-box corner, including tilted asymmetric geometry and nonzero floors.
  for(const type of types){
   const id=blank(type),o=object(id);A.document.floors[0].height=125;

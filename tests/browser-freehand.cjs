@@ -6,7 +6,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await page.goto(pathToFileURL(path.join(__dirname,'../dist/index.html')).href);
   const fresh=()=>page.evaluate(()=>{const A=SpatialEditor,M=StudioModel,d=M.createDocument('space','自由图形验收');d.objects=[];d.floors[0].height=125.5;A.loadProject({format:'level-spatial-editor',version:7,documents:[d],activeDocument:d.id})});
   const state=()=>page.evaluate(()=>JSON.stringify(SpatialEditor.project)),history=()=>page.evaluate(()=>SpatialEditor.undoCount);
-  const menu=async()=>{await page.locator('#tool-shapes').click();await page.locator('[data-tool="freehand"]').click();assert.equal(await page.evaluate(()=>SpatialEditor.tool),'freehand')};
+  const menu=async()=>{await page.locator('#tool-modeling').click();await page.locator('[data-tool="freehand"]').click();assert.equal(await page.evaluate(()=>SpatialEditor.tool),'freehand')};
   const points=async()=>{const b=await page.locator('#stage').boundingBox();return Array.from({length:121},(_,i)=>{const a=i*Math.PI*2/120,r=1+.15*Math.cos(a*3);return {x:b.x+b.width*.49+Math.cos(a)*b.width*.25*r,y:b.y+b.height*.47+Math.sin(a)*b.height*.22*r}})};
   const start=async()=>{const ps=await points();await page.mouse.move(ps[0].x,ps[0].y);await page.mouse.down();for(const p of ps.slice(1))await page.mouse.move(p.x,p.y);return ps};
   await fresh();await menu();let before=await state(),undo=await history();await start();assert.equal(await page.evaluate(()=>SpatialEditor.document.objects.length),0);assert(await page.locator('[data-freehand-preview]').count());assert.equal(await history(),undo);await page.screenshot({path:path.join(out,'drawing.png')});await page.mouse.up();

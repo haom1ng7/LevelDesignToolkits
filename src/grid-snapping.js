@@ -47,7 +47,7 @@ function fitObjectToGrid(d,o,axes=[0,1,2],anchor=null){
   const factors=[0,1].map(i=>axes.includes(i)&&extent[i]>1e-8?gridLength(extent[i]*lengths[i],step)/(extent[i]*lengths[i]):1);
   o.points=o.points.map(p=>p.map((v,i)=>at[i]+(v-at[i])*factors[i]));return;
  }
- const extent=M.sub(b.max,b.min),factors=extent.map((n,i)=>axes.includes(i)&&n>1e-8?gridLength(n,step)/n:1);
+ const extent=actualExtent(o,b),factors=extent.map((n,i)=>axes.includes(i)&&n>1e-8?gridLength(n,step)/n:1);
  let coupled=o.type==='spiral'||o.wallPath?[0,1]:null;
  if([o,...M.holes(d,o)].some(h=>h.curves?.some(v=>Math.abs(v)>1e-7)))coupled=o.type==='wall'?[0,2]:[0,1];
  if(coupled){const i=coupled.find(i=>axes.includes(i));if(i!==undefined)for(const j of coupled)factors[j]=factors[i]}
@@ -76,7 +76,7 @@ function gridResize2D(){
  if(drag.corner&&drag.proportional&&axes.length){
   // Round the longest edited dimension, then apply one common factor so Shift
   // preserves the original proportions even when they are off the grid.
-  const lengths=o.type==='hole'?[info.frame.r,info.frame.d].map(v=>Math.hypot(...v)):[1,1,1],extent=old.max.map((v,i)=>(v-old.min[i])*(lengths[i]||1)),axis=axes.reduce((a,b)=>extent[a]>=extent[b]?a:b),ratio=gridLength((now.max[axis]-now.min[axis])*(lengths[axis]||1))/extent[axis],v=M.sub(drag.start,M.project(sizeCornerAnchor(info,j),scene.basis));
+  const lengths=o.type==='hole'?[info.frame.r,info.frame.d].map(v=>Math.hypot(...v)):(o.scale||[1,1,1]).map(Math.abs),extent=old.max.map((v,i)=>(v-old.min[i])*(lengths[i]||1)),axis=axes.reduce((a,b)=>extent[a]>=extent[b]?a:b),ratio=gridLength((now.max[axis]-now.min[axis])*(lengths[axis]||1))/extent[axis],v=M.sub(drag.start,M.project(sizeCornerAnchor(info,j),scene.basis));
   editSize(M.add(drag.start,M.mul(v,ratio-1)));return;
  }
  const center=info.world.reduce((a,b)=>M.add(a,M.mul(b,1/info.world.length)),[0,0,0]);

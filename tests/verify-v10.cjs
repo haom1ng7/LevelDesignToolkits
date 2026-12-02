@@ -11,7 +11,7 @@ try{
  // Component-edge snapping is tested independently of the unit-grid default.
  d.querySelector('#snap').checked=false;
  A.createDocument('space');let plane=A.document.objects.find(o=>o.type==='plane');A.select(plane.id,false,true);
- for(const [value,code,props]of [['c','KeyC',{}],['C','KeyC',{shiftKey:true}],['Process','KeyC',{isComposing:true,keyCode:229}],['c','',{}]]){A.setTool('select');key(c,value,code,props);assert.equal(A.tool,'ellipse','C selects circle through physical and fallback keys')}
+ for(const [value,code,props]of [['c','KeyC',{}],['C','KeyC',{shiftKey:true}],['Process','KeyC',{isComposing:true,keyCode:229}],['c','',{}]]){A.setTool('select');key(c,value,code,props);assert.equal(A.tool,'cylinder','C selects cylinder through physical and fallback keys')}
  A.setTool('select');A.select(plane.id,false,true);for(const modifier of ['ctrlKey','metaKey']){key(c,'c','KeyC',{[modifier]:true});assert.equal(A.tool,'select','copy shortcut must not select circle');assert.equal(d.querySelector('#status').textContent,'已复制到编辑器内剪贴板')}
  const nameInput=d.querySelector('#prop-name');key(nameInput,'c','KeyC');assert.equal(A.tool,'select','typing C must not select circle');key(nameInput,'Process','KeyC',{isComposing:true,keyCode:229});assert.equal(A.tool,'select','IME input must not select circle');key(c,'c','KeyC',{altKey:true});assert.equal(A.tool,'select','Alt+C must not select circle');
  for(const [code,tool]of [['KeyW','move'],['KeyE','rotate'],['KeyV','vertex']]){key(c,'Process',code,{isComposing:true,keyCode:229});assert.equal(A.tool,tool)}

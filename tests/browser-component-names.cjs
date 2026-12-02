@@ -14,7 +14,20 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await page.keyboard.press('Control+z');assert.equal(await name(),'平面_001');await page.keyboard.press('Control+Shift+z');assert.equal(await name(),'入口_平台');
   checks.push({inspectorDots:true,oneUndo:true});
   await page.locator(`[data-layer="${id}"]`).dblclick();await page.locator('.row-rename').fill('大厅 · 入口');await page.locator('.row-rename').press('Enter');assert.equal(await name(),'大厅_入口');
-  before=await state();await page.locator(`[data-layer="${id}"]`).dblclick();await page.locator('.row-rename').fill('取消.修改');await page.locator('.row-rename').press('Escape');assert.deepEqual(await state(),before);
+  const row=page.locator(`[data-layer="${id}"]`),rename=page.locator('.row-rename');
+  before=await state();
+  for(const [value,exit] of [['取消.修改','Escape'],['大厅_入口','Enter'],[' 大厅.入口 ','Enter'],['   ','Enter'],['大厅_入口','Tab'],['大厅_入口','click']]){
+   await row.dblclick();await rename.fill(value);
+   if(exit==='click')await page.locator('[data-action="fit"]').click();else await rename.press(exit);
+   assert.equal(await rename.count(),0,`Inline editor closes on ${exit} for "${value}"`);
+   assert(await row.isVisible(),'Component row is visible again');
+   assert.deepEqual(await state(),before,'Exiting without a name change leaves history intact');
+  }
+  await row.dblclick();await rename.fill('点击提交');await page.locator('[data-action="fit"]').click();
+  assert.equal(await rename.count(),0);assert(await row.isVisible());assert.equal(await name(),'点击提交');
+  assert.equal((await state()).history,before.history+1);
+  await page.keyboard.press('Control+z');assert.deepEqual(await state(),before);await row.click();
+  checks.push({inlineNoOpExit:true,inlineBlurCommit:true});
   // Copy and paste through real keyboard input, outside a name field.
   await page.locator('#canvas').focus();await page.keyboard.press('Control+c');await page.keyboard.press('Control+v');assert.equal((await state()).objects.at(-1).name,'大厅_入口_副本_001');
   await page.keyboard.press('Control+c');await page.keyboard.press('Control+v');assert.equal((await state()).objects.at(-1).name,'大厅_入口_副本_002');checks.push({inlineRename:true,cancel:true,keyboardPaste:true,copyOfCopy:true});
@@ -22,8 +35,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   before=await state();await page.locator('#prop-name').fill(' ');await page.locator('#prop-name').press('Tab');assert.deepEqual(await state(),before);checks.push({collisionSuffix:true,emptyRejected:true});
   await page.screenshot({path:path.join(out,'desktop-names.png')});
   const saved=await page.evaluate(()=>JSON.stringify(SpatialEditor.project));await page.reload();await page.evaluate(()=>document.fonts.ready);assert.equal(await page.evaluate(()=>JSON.stringify(SpatialEditor.project)),saved,'autosave retains normalized names');checks.push({autosaveRestore:true});
-  await page.setViewportSize({width:390,height:844});await page.locator('[data-shell-pane="tools"]').click();await page.locator(`[data-layer="${id}"]`).dblclick();await page.locator('.row-rename').fill('窄屏.入口');await page.locator('.row-rename').press('Enter');assert.equal(await name(),'窄屏_入口');await page.screenshot({path:path.join(out,'narrow-names.png')});checks.push({width:390,inlineRename:true});
+  await page.setViewportSize({width:390,height:844});await page.locator('[data-shell-pane="properties"]').click();await page.locator(`[data-layer="${id}"]`).dblclick();await page.locator('.row-rename').fill('窄屏.入口');await page.locator('.row-rename').press('Enter');assert.equal(await name(),'窄屏_入口');await page.screenshot({path:path.join(out,'narrow-names.png')});checks.push({width:390,inlineRename:true});
   assert.deepEqual(errors,[]);assert.deepEqual(network,[]);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({checks,errors,network},null,2));
-  console.log('PASS Chrome component names: actual inspector/inline typing, dotted separators, cancel, blank rejection, collision numbering, keyboard copy/paste and copy of copy, undo/redo, autosave restore and 390px inline editing. Evidence: qa/component-names/.');
+  console.log('PASS Chrome component names: actual inspector/inline typing, dotted separators, cancel, same or empty names, Tab and outside-click exit, collision numbering, keyboard copy/paste and copy of copy, undo/redo, autosave restore and 390px inline editing. Evidence: qa/component-names/.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,5 +1,5 @@
 // File destinations follow the local draft, never its undo history or exported JSON.
-const projectDefaultName='关卡设计工具箱_工程_v1.2.json';
+const projectDefaultName='关卡设计工具箱_工程_v1.3.json';
 const projectFileKey=key+':file';
 let projectFileHandle=null,projectFileRevision=0,projectSaveTask=null,projectFileToken=null,projectFileReady=Promise.resolve(),projectFileStorageTask=Promise.resolve();
 function persistProjectFileToken(){if(projectFileToken)localStorage.setItem(projectFileKey,projectFileToken);else localStorage.removeItem(projectFileKey)}

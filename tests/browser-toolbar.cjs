@@ -73,7 +73,7 @@ const withinToolbar=el=>{const a=el.getBoundingClientRect(),b=el.closest('.canva
   for(const width of [390,1440]){
    await page.setViewportSize({width,height:900});
    assert.equal(await page.locator('.header-title small:visible').count(),0,'curve title has no subtitle');
-   assert.deepEqual(await page.locator('.canvas-top :is(button,input,select):visible').allTextContents(),['曲线图'],'curve toolbar only shows the view label');
+   assert.deepEqual(await page.locator('.canvas-top :is(button,input,select):visible').allTextContents(),['节奏图'],'curve toolbar only shows the view label');
   }
   await page.locator('#document-select').selectOption(spaceId);
   assert(await page.locator('#geometry-snap').isVisible(),'spatial controls return when switching back');

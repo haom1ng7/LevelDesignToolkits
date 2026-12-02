@@ -8,7 +8,9 @@ const physical=o=>Object.fromEntries(Object.entries(o).filter(([k])=>!visual.has
 M.geometry=(d,o)=>{const holes=M.holes(d,o),signature=JSON.stringify([physical(o),M.floor(d,o)?.height||0,holes.map(physical)]);let entry=cache.get(o);if(!entry||entry.signature!==signature){
  // Geometry depends on the host and its openings. Sampling unrelated curved
  // objects for each host made a cold scene build quadratic in document size.
- const local={...d,objects:[o,...holes]};entry={signature,faces:geometry(local,o),edges:null};cache.set(o,entry);
+ const local={...d,objects:[o,...holes]};const faces=geometry(local,o);
+ if(o.scale?.reduce((a,b)=>a*b,1)<0)for(const f of faces){f.points=[...f.points].reverse();f.holes=f.holes.map(r=>[...r].reverse())}
+ entry={signature,faces,edges:null};cache.set(o,entry);
  }const faces=entry.faces.map(f=>({...f,owner:o}));facesCache.set(faces,entry);return faces};
 M.boundaryEdges=faces=>{const entry=facesCache.get(faces);if(!entry)return boundary(faces);return entry.edges??(entry.edges=boundary(faces))};
 })();

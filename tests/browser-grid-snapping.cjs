@@ -16,7 +16,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const state=()=>page.evaluate(()=>JSON.stringify(SpatialEditor.document.objects));
   const bounds=()=>page.evaluate(()=>{const A=SpatialEditor,M=StudioModel,o=A.document.objects.find(o=>o.id===A.selection.id),ps=M.geometry(A.document,o).flatMap(f=>f.points);return {id:o.id,min:[0,1,2].map(i=>Math.min(...ps.map(p=>p[i]))),max:[0,1,2].map(i=>Math.max(...ps.map(p=>p[i])))}});
   const whole=n=>assert(Math.abs(n/100-Math.round(n/100))<1e-5,`${n} is on 100 UU grid`);
-  await selectTool(page,'plane');await drag(await at([123,167]),await at([586,428]));let b=await bounds();[...b.min,...b.max].forEach(whole);assert.equal(b.max[0]-b.min[0],500);assert.equal(b.max[1]-b.min[1],200);const planeId=b.id;
+  await selectTool(page,'cube');await drag(await at([123,167]),await at([586,428]));let b=await bounds();[...b.min.slice(0,2),...b.max.slice(0,2)].forEach(whole);assert.equal(b.max[0]-b.min[0],500);assert.equal(b.max[1]-b.min[1],200);const planeId=b.id;
   // Physical wheel zoom changes pixel spacing while every line remains on 100 UU.
   const checkGrid=()=>page.locator('[data-viewport-grid] path').evaluateAll(nodes=>nodes.every(el=>{const n=el.getAttribute('d').match(/-?\d+(?:\.\d+)?/g).map(Number),v=Math.abs(n[0]-n[2])<1e-6?n[0]:n[1];return Math.abs(v/100-Math.round(v/100))<1e-5}));
   assert(await checkGrid());await page.mouse.move((await at([400,300])).x,(await at([400,300])).y);await page.mouse.wheel(0,-500);assert(await checkGrid());

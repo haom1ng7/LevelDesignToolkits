@@ -30,8 +30,8 @@ const contrast=(a,b)=>{a=luminance(a);b=luminance(b);return (Math.max(a,b)+.05)/
   await page.goto(pathToFileURL(path.join(__dirname,'../dist/index.html')).href);
   const settle=()=>page.evaluate(async()=>{await document.fonts.ready;await Promise.allSettled(document.getAnimations().map(a=>a.finished))});
   const capture=async name=>{await settle();await page.screenshot({path:path.join(out,name+'.png')})};
-  assert.equal(await page.title(),'关卡设计工具箱 v1.2');
-  assert.equal(await page.locator('.version').innerText(),'v1.2');
+  assert.equal(await page.title(),'关卡设计工具箱 v1.3');
+  assert.equal(await page.locator('.version').innerText(),'v1.3');
   assert.equal(await page.locator('html').getAttribute('data-ark-theme'),'endfield');
   assert.equal(await page.locator('html').getAttribute('data-ark-depth'),'maximal');
   assert.equal(await page.locator('.workbench-rail,.workbench-status,[data-shell-section],#shell-context').count(),0,'removed shell regions are absent');
@@ -70,11 +70,12 @@ const contrast=(a,b)=>{a=luminance(a);b=luminance(b);return (Math.max(a,b)+.05)/
   const before=await project();
   await page.locator('#theme-toggle').click();await settle();assert.deepEqual(await project(),before,'theme does not alter project/history');
   assert.equal(await page.evaluate(()=>localStorage.getItem('level-toolkits-ui-theme')),'dark');
-  for(const mode of ['solid','elevation','plan']){await page.locator(`[data-view="${mode}"]`).click();assert.equal(await page.locator(`[data-view="${mode}"]`).getAttribute('aria-pressed'),'true');assert.equal(await page.locator('body').getAttribute('data-workspace-mode'),mode);assert.equal(await page.locator('#shell-mode-label').innerText(),{solid:'VOLUME',elevation:'ELEVATION',plan:'PLAN'}[mode]);assert.equal(await page.locator('#shell-view-index').innerText(),'01','the first drawing keeps its number in every view');await capture('space-'+mode+'-desktop-dark')}
+  for(const mode of ['solid','elevation','plan']){await page.locator(`[data-view="${mode}"]`).click();assert.equal(await page.locator(`[data-view="${mode}"]`).getAttribute('aria-pressed'),'true');assert.equal(await page.locator('body').getAttribute('data-workspace-mode'),mode);assert.equal(await page.locator('#shell-mode-label').innerText(),{solid:'BLOCKOUT',elevation:'ELEVATION',plan:'LAYOUT'}[mode]);assert.equal(await page.locator('#shell-view-index').innerText(),'01','the first drawing keeps its number in every view');await capture('space-'+mode+'-desktop-dark')}
   const planeId=await page.evaluate(()=>SpatialEditor.document.objects.find(o=>o.type==='plane').id);
   await page.locator(`#layers [data-layer="${planeId}"]`).click();
   assert(await page.locator('#prop-px').isVisible());
-  assert.equal(await page.locator('.transform-values input').count(),9);
+  assert.deepEqual(await page.locator('.transform-values input').evaluateAll(fields=>fields.map(field=>field.dataset.key).sort()),
+   ['px','py','pz','rx','ry','rz','scaleX','scaleY','scaleZ','dimensionX','dimensionY','dimensionZ'].sort());
   await capture('inspector-desktop-dark');
   // Use genuine keyboard navigation to check the visible focus and selected state.
   await page.locator('[data-view="plan"]').focus();await page.keyboard.press('Tab');
@@ -88,7 +89,7 @@ const contrast=(a,b)=>{a=luminance(a);b=luminance(b);return (Math.max(a,b)+.05)/
   await page.setViewportSize({width:390,height:844});
   await page.locator('[data-shell-pane="tools"]').click();
   assert(await page.locator('#workspace-canvas').evaluate(el=>el.inert));
-  await selectTool(page,'plane');
+  await selectTool(page,'cube');
   assert.equal(await page.locator('body').getAttribute('data-pane'),'canvas');
   assert(await page.locator('#workspace-tools').evaluate(el=>el.inert));
   await page.evaluate(()=>SpatialEditor.setTool('select'));
@@ -96,9 +97,9 @@ const contrast=(a,b)=>{a=luminance(a);b=luminance(b);return (Math.max(a,b)+.05)/
   await page.locator('[data-action="fit"]').focus();
   assert(await page.locator('[data-action="fit"]').evaluate(el=>{const a=el.getBoundingClientRect(),b=el.closest('.canvas-top').getBoundingClientRect();return a.left>=b.left&&a.right<=b.right}),'keyboard focus reveals offscreen toolbar actions');
   await page.locator('[data-view="plan"]').focus();
-  await page.locator('[data-shell-pane="tools"]').click();
+  await page.locator('[data-shell-pane="properties"]').click();
   await page.locator(`#layers [data-layer="${planeId}"]`).click();
-  await page.locator('[data-shell-pane="properties"]').click();await capture('inspector-portrait-dark');
+  await capture('inspector-portrait-dark');
   await page.locator('[data-shell-pane="canvas"]').click();
   await page.locator('[data-action="help"]').click();assert(await page.locator('#help-chapter').isVisible());await capture('help-portrait-dark');
   await page.locator('[data-action="close-help"]').click();

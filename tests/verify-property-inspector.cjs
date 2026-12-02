@@ -79,7 +79,7 @@ try{
  // Euler singularities remain finite and round trip without changing the matrix.
  for(const y of [-90,-89.999,0,89.999,90]){ids=fresh();a=ids[0];object(a).orientation=orientation(25,y,40);choose([a]);const original=[...object(a).orientation];change('#prop-ry',+$('#prop-ry').value);vector(object(a).orientation,original,'singular Euler round trip')}
  const json=JSON.stringify(A.project);A.loadProject(JSON.parse(json));assert.equal(JSON.stringify(A.project),json,'JSON retains physical transforms');
- for(const mode of ['plan','elevation','solid']){$(`[data-view="${mode}"]`).click();choose([a]);assert.equal(d.querySelectorAll('.transform-row').length,3);assert.equal(d.querySelectorAll('.transform-values input').length,9)}
+ for(const mode of ['plan','elevation','solid']){$(`[data-view="${mode}"]`).click();choose([a]);assert.equal(d.querySelectorAll('.transform-row').length,4);assert.equal(d.querySelectorAll('.transform-values input').length,12)}
  // Horizontal scrubbing previews all nine values and commits one atomic edit.
  for(const key of ['px','py','pz','rx','ry','rz','dimensionX','dimensionY','dimensionZ']){
   ids=fresh(['plane']);a=ids[0];choose(ids);$('#snap').checked=true;const initial=+$('#prop-'+key).value,original=JSON.stringify(A.document.objects),start=rectangleCorner(object(a));count=A.undoCount;

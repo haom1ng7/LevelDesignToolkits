@@ -21,7 +21,7 @@ function gpuObjectData(d,o,g){
  const outlineFaces=faces.map(f=>({...f,normal:M.faceNormal(f.points),indices:f.points.map(vertexId)}));
  // A persisted primitive tag is only a hint: prove convexity against every face plane.
  const tolerance=Math.max(1,...max.map((v,i)=>v-min[i]))*1e-7;
- const convex=o.type==='solid'&&!o.freeVertices&&Object.hasOwn(M.primitiveNames,o.primitive)&&outlineFaces.every(f=>!f.holes.length&&vertices.every(p=>f.normal[0]*(p[0]-f.points[0][0])+f.normal[1]*(p[1]-f.points[0][1])+f.normal[2]*(p[2]-f.points[0][2])<=tolerance));
+ const convex=o.type==='solid'&&!o.freeVertices&&['cube','cylinder','sphere','cone','ramp'].includes(o.primitive)&&outlineFaces.every(f=>!f.holes.length&&vertices.every(p=>f.normal[0]*(p[0]-f.points[0][0])+f.normal[1]*(p[1]-f.points[0][1])+f.normal[2]*(p[2]-f.points[0][2])<=tolerance));
  const data={signature,positions,colors,edges,edgeColors,min,max,vertices,outlineFaces,convex,center:min.map((v,i)=>(v+max[i])/2),opacity:o.opacity??1};g.cache.set(o.id,data);g.stats.geometryBuilds++;return data;
 }
 function syncGPUGeometry(d,g){

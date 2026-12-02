@@ -4,19 +4,19 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  const browser=await chromium.launch({headless:true,...(process.env.STUDIO_BROWSER?{executablePath:process.env.STUDIO_BROWSER}:{channel:'chrome'})});
  const out=path.join(__dirname,'../qa/floor-list');fs.mkdirSync(out,{recursive:true});
  try{
-  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],requests=[],checks=[];
+  const page=await browser.newPage({viewport:{width:1440,height:1200}}),errors=[],requests=[],checks=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url())});
   await page.goto(pathToFileURL(path.join(__dirname,'../dist/index.html')).href);
   const fresh=async(count=5)=>page.evaluate(count=>{
    const A=SpatialEditor,M=StudioModel;A.createDocument('space','楼层快捷键与排序');A.project.documents.splice(0,A.project.documents.length-1);A.document.objects=[];
    for(let i=1;i<count;i++)A.document.floors.push({id:M.uid(),name:'测试楼层 '+(i+1),height:i*180,visible:i!==2});
    for(const f of A.document.floors){A.document.activeFloor=f.id;const o=M.createObject(A.document,'plane',[500,350,0]);A.document.objects.push(o);const h=Object.assign(M.createObject(A.document,'hole'),{host:o.id,floor:f.id,points:[[-15,-15],[15,-15],[15,15],[-15,15]]});A.document.objects.push(h)}
-   A.document.activeFloor=A.document.floors[0].id;A.setTool('select');document.querySelector('#floors').closest('aside').scrollTop=0;return A.document.floors.map(f=>f.id);
+   A.document.activeFloor=A.document.floors[0].id;A.setTool('select');document.querySelector('#floors').scrollTop=0;return A.document.floors.map(f=>f.id);
   },count);
   const row=id=>page.locator(`#floors [data-floor="${id}"]`),order=()=>page.locator('#floors [data-floor]').evaluateAll(els=>els.map(el=>el.dataset.floor)),active=()=>page.evaluate(()=>SpatialEditor.document.activeFloor),history=()=>page.evaluate(()=>SpatialEditor.undoCount);
   const model=()=>page.evaluate(()=>({floors:Object.fromEntries(SpatialEditor.document.floors.map(f=>[f.id,JSON.stringify(f)]).sort(([a],[b])=>a.localeCompare(b))),objects:JSON.stringify(SpatialEditor.document.objects),active:SpatialEditor.document.activeFloor,selection:SpatialEditor.selection}));
   const start=async(id,target,after=false)=>{
-   await row(id).scrollIntoViewIfNeeded();const from=await row(id).boundingBox(),to=await row(target).boundingBox();assert(from&&to);const x=from.x+50,y=after?to.y+to.height-2:to.y+2;
+   await row(id).scrollIntoViewIfNeeded();await row(target).scrollIntoViewIfNeeded();const from=await row(id).boundingBox(),to=await row(target).boundingBox();assert(from&&to);const x=from.x+50,y=after?to.y+to.height-2:to.y+2;
    await page.mouse.move(x,from.y+from.height/2);await page.mouse.down();await page.mouse.move(x,y,{steps:10});return {x,y};
   };
   const drag=async(id,target,after=false)=>{await start(id,target,after);await page.mouse.up()};
@@ -24,7 +24,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   for(let i=0;i<10;i++){await page.keyboard.press('Digit'+((i+1)%10));assert.equal(await active(),ids[i])}
   // Playwright maps Numpad2 to ArrowDown (Num Lock off); send the numeric keypad event through Chrome instead.
   const cdp=await page.context().newCDPSession(page);await cdp.send('Input.dispatchKeyEvent',{type:'keyDown',key:'2',code:'Numpad2',text:'2',windowsVirtualKeyCode:98,isKeypad:true});await cdp.send('Input.dispatchKeyEvent',{type:'keyUp',key:'2',code:'Numpad2',windowsVirtualKeyCode:98,isKeypad:true});assert.equal(await active(),ids[1]);assert.equal(await history(),h);
-  await page.locator('[data-panel="document"]').click();await page.locator('#floor-name').fill('数字 1234567890');assert.equal(await active(),ids[1]);await page.locator('#floor-name').press('Tab');
+  await page.locator('[data-panel="floor"]').click();await page.locator('#floor-name').fill('数字 1234567890');assert.equal(await active(),ids[1]);await page.locator('#floor-name').press('Tab');
   await page.locator('[data-action="help"]').click();await page.keyboard.press('4');assert.equal(await active(),ids[1]);await page.keyboard.press('Escape');
   await page.locator('#canvas').focus();await page.keyboard.press('Shift+Digit4');assert.equal(await active(),ids[1]);
   ids=await fresh(3);await page.keyboard.press('0');await page.keyboard.press('9');assert.equal(await active(),ids[0]);
@@ -52,17 +52,17 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   const json=await page.evaluate(()=>JSON.stringify(SpatialEditor.project));await page.evaluate(json=>SpatialEditor.loadProject(JSON.parse(json)),json);assert.deepEqual(await order(),stable);
   await page.waitForFunction(()=>{const p=JSON.parse(localStorage.getItem('spatial-studio-v9:'+location.pathname)||'null');return JSON.stringify(p)===JSON.stringify(SpatialEditor.project)});await page.reload();assert.deepEqual(await order(),stable);assert.equal(await active(),b);
   checks.push('Double-click rename with digits, visibility button, JSON round trip and autosave reload');
-  const many=await fresh(30);await row(many[0]).scrollIntoViewIfNeeded();const from=await row(many[0]).boundingBox(),pane=await page.locator('#floors').evaluate(el=>{const b=el.closest('aside').getBoundingClientRect();return {left:b.left,right:b.right,bottom:b.bottom}}),x=from.x+50;
-  await page.mouse.move(x,from.y+from.height/2);await page.mouse.down();await page.mouse.move(x,pane.bottom-10,{steps:12});const scrollInitial=await page.locator('#floors').evaluate(el=>el.closest('aside').scrollTop);
-  await page.waitForFunction(initial=>document.querySelector('#floors').closest('aside').scrollTop>initial+100,scrollInitial);await page.mouse.up();assert((await order()).indexOf(many[0])>0);assert.equal(await order().then(a=>a.length),30);checks.push('30-floor list auto-scroll and insertion while pointer stays at the panel edge');
+  const many=await fresh(30);await row(many[0]).scrollIntoViewIfNeeded();const from=await row(many[0]).boundingBox(),pane=await page.locator('#floors').evaluate(el=>{const b=el.getBoundingClientRect();return {left:b.left,right:b.right,bottom:b.bottom}}),x=from.x+50;
+  await page.mouse.move(x,from.y+from.height/2);await page.mouse.down();await page.mouse.move(x,pane.bottom-10,{steps:12});const scrollInitial=await page.locator('#floors').evaluate(el=>el.scrollTop);
+  await page.waitForFunction(initial=>document.querySelector('#floors').scrollTop>initial+100,scrollInitial);await page.mouse.up();assert((await order()).indexOf(many[0])>0);assert.equal(await order().then(a=>a.length),30);checks.push('30-floor list auto-scroll and insertion while pointer stays at the panel edge');
   const responsive=[];
   for(const width of [1440,390])for(const theme of ['light','dark']){
-   await page.setViewportSize({width,height:1000});await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);if(width<=990)await page.locator('[data-shell-pane="tools"]').click();
+   await page.setViewportSize({width,height:1200});await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);if(width<=990)await page.locator('[data-shell-pane="tools"]').click();
    const floors=await fresh();await start(floors[4],floors[1]);assert(await page.locator('.floor-insertion-line').isVisible());await page.screenshot({path:path.join(out,`${width}-${theme}.png`),fullPage:true});await page.mouse.up();assert.deepEqual(await order(),[floors[0],floors[4],floors[1],floors[2],floors[3]]);
    const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);assert(!overflow);responsive.push({width,theme,overflow});
   }
   // A real Ctrl/Shift gesture must refresh the artwork as well as the list rows.
-  await page.setViewportSize({width:1440,height:1000});await page.evaluate(()=>{document.body.dataset.pane='canvas'});
+  await page.setViewportSize({width:1440,height:1200});await page.evaluate(()=>{document.body.dataset.pane='canvas'});
   ids=await fresh(4);await page.evaluate(()=>{
    const A=SpatialEditor;for(const [i,f] of A.document.floors.entries())for(const o of A.document.objects.filter(o=>o.floor===f.id&&o.type!=='hole'))o.position=[240+i*300,350,0];
    document.querySelector('#ghost').checked=false;A.setTool('select');A.command('fit');

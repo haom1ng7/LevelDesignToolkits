@@ -38,19 +38,82 @@ function propertyRectangle(o){
  if(o.type!=='plane'||o.shape==='ellipse'||o.points.length!==4||o.curves?.some(v=>Math.abs(v)>1e-7))return false;
  return o.points.every((p,i)=>{const a=M.sub(o.points[(i+1)%4],p),b=M.sub(o.points[(i+2)%4],o.points[(i+1)%4]);return (Math.abs(a[0])<1e-7||Math.abs(a[1])<1e-7)&&Math.abs(M.dot(a,b))<1e-7});
 }
+const axisRow=(label,keys,values,titles)=>`<div class="transform-row" role="group" aria-label="${label}"><span class="transform-label" title="组件的三轴${label}参数">${label}</span><div class="transform-values">${keys.map((key,i)=>`<label class="axis-field axis-${i}" data-property-scrub="${key}" title="${titles[i]}"><span aria-hidden="true">${'XYZ'[i]}</span><input id="prop-${key}" data-scope="prop" data-key="${key}" type="number" step="any" ${key.startsWith('dimension')?'min="0.01"':''} value="${+values[i].toFixed(4)}" aria-label="${titles[i]}"></label>`).join('')}</div></div>`;
 function transformFields(o){
  if(o.type==='hole')return '';
- const row=(label,keys,values,titles)=>`<div class="transform-row" role="group" aria-label="${label}"><span class="transform-label" title="组件的三轴${label}参数">${label}</span><div class="transform-values">${keys.map((key,i)=>`<label class="axis-field axis-${i}" data-property-scrub="${key}" title="${titles[i]}"><span aria-hidden="true">${'XYZ'[i]}</span><input id="prop-${key}" data-scope="prop" data-key="${key}" type="number" step="any" ${key.startsWith('dimension')?'min="0.01"':''} value="${+values[i].toFixed(4)}" aria-label="${titles[i]}"></label>`).join('')}</div></div>`;
- let html=row('位置',['px','py','pz'],o.position,['组件在世界 X 轴上的位置','组件在世界 Y 轴上的位置','组件相对楼层的高度']);
- if(solidTypes.includes(o.type))html+=row('旋转',['rx','ry','rz'],propertyRotation(o),['组件绕 X 轴的旋转角度','组件绕 Y 轴的旋转角度','组件绕 Z 轴的旋转角度'])+row('大小',['dimensionX','dimensionY','dimensionZ'],propertyDimensions(o),['组件本地 X 轴的长度','组件本地 Y 轴的宽度','组件本地 Z 轴的高度']);
+ let html=axisRow('位置',['px','py','pz'],o.position,['组件在世界 X 轴上的位置','组件在世界 Y 轴上的位置','组件相对楼层的高度']);
+ if(solidTypes.includes(o.type))html+=axisRow('旋转',['rx','ry','rz'],propertyRotation(o),['组件绕 X 轴的旋转角度','组件绕 Y 轴的旋转角度','组件绕 Z 轴的旋转角度'])+axisRow('缩放',['scaleX','scaleY','scaleZ'],o.scale||[1,1,1],['本地 X 轴缩放倍率','本地 Y 轴缩放倍率','本地 Z 轴缩放倍率']);
  return inspectorSection('transform','变换',html);
 }
+function stairMetrics(o){
+ const f=o.flights[0],p=M.stairProfile(f).points;
+ const start=M.mul(M.add(p[0],p[1]),.5),end=M.mul(M.add(p[3],p[2]),.5);
+ const run=M.sub(end,start),widths=[M.sub(p[1],p[0]),M.sub(p[2],p[3])];
+ return {f,run,width:Math.max(...widths.map(v=>Math.hypot(...v))),start,end};
+}
+function shapeValue(o,key){
+ if(key==='radius'||key==='height')return o.geometry[key];
+ if(key==='sideThickness'||key==='topThickness')return o.geometry[key];
+ if(key==='openingWidth'||key==='openingHeight')return M.doorOpening(o.geometry)[key==='openingWidth'?'width':'height'];
+ const {f,run,width}=stairMetrics(o);
+ if(key==='stairWidth')return width;
+ return key==='stepHeight'?Math.abs(f.end-f.start)/f.steps:Math.hypot(...run)/f.steps;
+}
+const shapeLabels={radius:'半径',height:'高度',openingWidth:'洞口宽度',openingHeight:'洞口高度',sideThickness:'侧框厚度',topThickness:'上框厚度',stepHeight:'踏步高度',stepDepth:'踏步深度',stairWidth:'梯段宽度'};
+function geometryFields(o){
+ if(!solidTypes.includes(o.type))return '';
+ const shape=M.blockoutShapes[o.primitive];
+ if(shape&&o.geometry)return shape.fields.map(([key,label,min,max,step])=>{
+  const value=o.geometry[key],property='shape_'+key;
+  if(key==='stairsType')return selectField(label,property,value,[[0,'盒形踏步'],[1,'斜底'],[2,'封闭底座']]);
+  if(min===0&&max===1&&step===1)return selectField(label,property,value,[[0,'否'],[1,'是']]);
+  const limits=[min!==undefined?'min="'+min+'"':'',max!==undefined?'max="'+max+'"':'',step!==undefined?'step="'+step+'"':''].join(' ');
+  return field(label,property,value,'number','prop',limits);
+ }).join('');
+ const dimensions=o.geometry?.size||propertyDimensions(o);
+ let html=o.geometry?.radius!==undefined?'':axisRow(o.primitive==='doorway'?'外框尺寸':'尺寸',['dimensionX','dimensionY','dimensionZ'],dimensions,o.primitive==='doorway'?['墙厚 X（cm）','外框总宽 Y（cm）','外框总高 Z（cm）']:['本地长度（cm）','本地宽度（cm）','本地高度（cm）']);
+ let keys=[];
+ if(o.geometry?.radius!==undefined)keys=o.primitive==='sphere'?['radius']:['radius','height'];
+ if(o.primitive==='doorway'&&o.geometry)keys=['openingWidth','openingHeight','sideThickness','topThickness'];
+ if(o.type==='stairs')html+=selectField('楼梯样式','stairsType',o.stairsType||'original',[['original','原梯板'],['box','盒形踏步'],['sloped','斜底'],['closed','封闭底座']]);
+ if(o.type==='stairs')keys=o.flights[0].steps?['stepHeight','stepDepth','stairWidth']:['stairWidth'];
+ for(const key of keys)html+=field(shapeLabels[key],key,+shapeValue(o,key).toFixed(5),'number','prop',key==='stepHeight'?'min="0"':'min="0.01"');
+ if(o.geometry?.radius!==undefined){
+  html+=field('网格精度','quality',o.geometry.quality??3,'number','prop','min="1" max="4" step="1"');
+  if(o.primitive==='sphere')html+=selectField('形状','hemisphere',o.geometry.hemisphere?1:0,[[0,'球体'],[1,'半球']]);
+ }
+ return html;
+}
+function setShapeValue(o,key,value){
+ if(key==='radius'||key==='height'){
+  o.geometry[key]=value;return;
+ }
+ if(key==='sideThickness'||key==='topThickness'){o.geometry[key]=value;return}
+ if(key==='openingWidth'){o.geometry.size[1]=value+2*o.geometry.sideThickness;return}
+ if(key==='openingHeight'){o.geometry.size[2]=value+o.geometry.topThickness;return}
+ const {f,run,width,start,end}=stairMetrics(o),{ends}=M.stairProfile(f);
+ o.countMode='manual';
+ if(key==='stepHeight'){f.end=f.start+(f.end<f.start?-1:1)*value*f.steps;return}
+ if(key==='stepDepth'){
+  const length=Math.hypot(...run);if(length<1e-7)throw Error('梯段长度须大于零');
+  const delta=M.mul(run,value*f.steps/length-1);
+  f.points=f.points.map((p,i)=>ends[i]?M.add(p,delta):p);return;
+ }
+ f.points=f.points.map((p,i)=>{const center=ends[i]?end:start;return M.add(center,M.mul(M.sub(p,center),value/width))});
+}
 function propertyValue(o,scope,key){
+ if(key==='stairsType')return o.stairsType||'original';
+ if(key==='quality')return o.geometry.quality??3;
+ if(key==='hemisphere')return Number(!!o.geometry.hemisphere);
+ if(key.startsWith('shape_'))return o.geometry[key.slice(6)];
+ if(Object.hasOwn(shapeLabels,key))return shapeValue(o,key);
+ if(key.startsWith('scale'))return (o.scale||[1,1,1])['XYZ'.indexOf(key.slice(-1))];
  if(scope==='flight')return o.flights[flight][key];
  if(['px','py','pz'].includes(key))return o.position[{px:0,py:1,pz:2}[key]];
  if(['rx','ry','rz'].includes(key))return propertyRotation(o)[{rx:0,ry:1,rz:2}[key]];
  if(key.startsWith('dimension'))return propertyDimensions(o)['XYZ'.indexOf(key.slice(-1))];
  if(key==='totalDegrees')return o.turns*360;if(key==='wallHeight')return o.wallPath.height;
+ if(key==='width'&&solidTypes.includes(o.type))return o.width??1;
  return o[key];
 }
 function propertyControls(root){return [...root.querySelectorAll('[data-scope="prop"],[data-scope="flight"]')]}
@@ -109,6 +172,12 @@ function applyObjectProperty(o,scope,key,value){
   const target=scope==='flight'?o.flights[flight]:o;
   if(scope==='prop'&&['px','py','pz'].includes(key)){const axis={px:0,py:1,pz:2}[key];o.position[axis]=value}
   else if(scope==='prop'&&['rx','ry','rz'].includes(key)){const angles=propertyRotation(o),axis={rx:0,ry:1,rz:2}[key];if(sameProperty(angles[axis],value))return;angles[axis]=value;const matrix=propertyOrientation(angles);if(matrix.every((v,i)=>sameProperty(v,o.orientation[i])))return;o.orientation=matrix}
+  else if(key==='stairsType'){if(value==='original')delete o.stairsType;else o.stairsType=value}
+  else if(key==='quality')o.geometry.quality=Number(value);
+  else if(key==='hemisphere')o.geometry.hemisphere=Number(value)===1;
+  else if(key.startsWith('shape_'))o.geometry[key.slice(6)]=Number(value);
+  else if(Object.hasOwn(shapeLabels,key))setShapeValue(o,key,value);
+  else if(key.startsWith('scale')){if(Math.abs(value)<1e-6)throw Error('缩放倍率不能为零');(o.scale??=[1,1,1])['XYZ'.indexOf(key.slice(-1))]=value}
   else if(scope==='prop'&&key.startsWith('dimension'))resizeProperty(o,'XYZ'.indexOf(key.slice(-1)),value);
   else if(key==='totalDegrees')o.turns=value/360;
   else if(key==='wallHeight'){o.wallPath.height=value;o.points=o.points.map(p=>[p[0],p[1]?value:0])}
@@ -133,7 +202,7 @@ function flashPropertyValue(target){
  propertyFlashTimers.set(row,setTimeout(()=>row.classList.remove('property-flash'),window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?160:400));
 }
 function propertyClipboardTarget(target){
- const section=target.closest('#properties [data-inspector-section="transform"],#properties [data-inspector-section="parameters"]');
+ const section=target.closest('#properties [data-inspector-section="transform"],#properties [data-inspector-section="geometry"],#properties [data-inspector-section="parameters"]');
  if(!section)return null;
  const field=target.closest('.axis-field,.property,.transform-row');if(!field)return null;
  const inputs=propertyControls(field);if(!inputs.length)return null;
@@ -215,38 +284,57 @@ function finishPropertyScrub(cancel=false){
  lastFormKey=null;persist();render();
 }
 document.addEventListener('pointerdown',e=>{
- const field=e.target.closest('[data-property-scrub]'),input=field?.querySelector('input');
- if(!input||input.disabled||e.button!==0||e.isPrimary===false||drag||propertyScrub||locked())return;
- // Once typing, native caret placement and text selection take priority over scrubbing.
+ const field=e.target.closest('[data-property-scrub],.property'),input=field?.querySelector('input[type="number"][data-scope]');
+ const capture=input?.closest('#properties,#floor-properties,#document-properties');
+ if(!capture||input.disabled||input.readOnly||e.button!==0||e.isPrimary===false||drag||propertyScrub)return;
+ // A focused number keeps native caret placement and text selection.
  if(e.target===input&&document.activeElement===input&&!e.shiftKey)return;
- const key=input.dataset.key;finishEditing();
- propertyScrub={key,pointer:e.pointerId,capture:$('#properties'),before:snapshot(),document:current,selection:selection.join(','),start:[e.clientX,e.clientY],lastX:e.clientX,delta:0,started:false,changed:false,values:new Map(propertyObjects().map(o=>[o.id,propertyValue(o,'prop',key)])),min:input.min===''?-Infinity:+input.min,max:input.max===''?Infinity:+input.max};
+ const {scope,key}=input.dataset,component=scope==='prop'||scope==='flight';
+ if(component&&locked())return;
+ finishEditing();
+ const values=component?propertyObjects().map(o=>propertyValue(o,scope,key)):[input.valueAsNumber];
+ if(!values.length||!values.every(Number.isFinite))return;
+ const min=input.min===''?-Infinity:+input.min,max=input.max===''?Infinity:+input.max;
+ const integer=input.step==='1'||['steps','rungs'].includes(key);
+ const speed=key.startsWith('scale') ? .01 : Math.min(parseFloat(input.step)||1,(max-min)/100,1);
+ propertyScrub={input,field,capture,scope,key,component,values,min,max,integer,speed,
+  pointer:e.pointerId,before:snapshot(),document:current,selection:selection.join(','),start:[e.clientX,e.clientY],lastX:e.clientX,delta:0,started:false,changed:false};
 },true);
 document.addEventListener('pointermove',e=>{
  const a=propertyScrub;if(!a||e.pointerId!==a.pointer)return;
- if(current!==a.document||selection.join(',')!==a.selection||locked()){finishPropertyScrub(true);return}
+ if(current!==a.document||selection.join(',')!==a.selection||!a.input.isConnected||(a.component&&locked())){finishPropertyScrub(true);return}
  if(!a.started){
   const dx=e.clientX-a.start[0],dy=e.clientY-a.start[1];
   if(e.pointerType==='touch'&&Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>4){finishPropertyScrub(true);return}
   if(Math.abs(dx)<4)return;
   document.activeElement?.blur();clearTimeout(timer);a.started=true;
   a.capture.setPointerCapture?.(a.pointer);document.body.classList.add('property-scrubbing');
-  $('#prop-'+a.key)?.closest('.axis-field').classList.add('scrubbing');window.getSelection()?.removeAllRanges();
+  a.field.classList.add('scrubbing');window.getSelection()?.removeAllRanges();
  }
- e.preventDefault();e.stopPropagation();const values=[...a.values.values()];a.delta=clamp(a.delta+(e.clientX-a.lastX)*(e.shiftKey ? .1 : 1),a.min-Math.min(...values),a.max-Math.max(...values));a.lastX=e.clientX;
- const previous=project;
+ e.preventDefault();e.stopPropagation();
+ const movement=(e.clientX-a.lastX)*a.speed*(e.shiftKey ? .1 : 1);
+ a.delta=clamp(a.delta+movement,a.min-Math.min(...a.values),a.max-Math.max(...a.values));a.lastX=e.clientX;
+ const delta=a.integer?Math.round(a.delta):a.delta,previous=project;
  try{
   project=JSON.parse(a.before);
-  for(const o of propertyObjects())applyObjectProperty(o,'prop',a.key,clamp(a.values.get(o.id)+a.delta,a.min,a.max));
-  if(!valid())throw Error('轮廓或空洞无效，保留上一次有效值');M.validate(project);a.changed=snapshot()!==a.before;
-  status(`${$('#prop-'+a.key)?.getAttribute('aria-label')||'变换'} · ${a.delta>=0?'+':''}${+a.delta.toFixed(2)} · Esc 取消`);
+  if(delta!==0){
+   const valueAt=i=>clamp(+(a.values[i]+delta).toFixed(10),a.min,a.max);
+   if(a.component)propertyObjects().forEach((o,i)=>applyObjectProperty(o,a.scope,a.key,valueAt(i)));
+   else applySettingsProperty(a.scope,a.key,valueAt(0));
+   if(!valid())throw Error('轮廓或空洞无效，保留上一次有效值');
+   M.validate(project);
+  }
+  a.changed=snapshot()!==a.before;
+  if(!a.component)a.input.value=+(a.values[0]+delta).toFixed(10);
+  const label=a.input.getAttribute('aria-label')||a.input.labels?.[0]?.textContent||'属性';
+  status(`${label} · ${delta>=0?'+':''}${+delta.toFixed(4)} · Esc 取消`);
  }catch(error){project=previous;status(error.message)}
- drawCanvas();syncPropertyInputs();
+ drawCanvas();if(a.component)syncPropertyInputs();
 },true);
 document.addEventListener('pointerup',e=>{if(propertyScrub&&e.pointerId===propertyScrub.pointer)finishPropertyScrub()},true);
 document.addEventListener('pointercancel',e=>{if(propertyScrub&&e.pointerId===propertyScrub.pointer)finishPropertyScrub(true)},true);
 document.addEventListener('lostpointercapture',e=>{if(propertyScrub?.started&&e.pointerId===propertyScrub.pointer)finishPropertyScrub(true)},true);
-document.addEventListener('click',e=>{if(performance.now()<propertyScrubClickUntil&&e.target.closest('#properties')){propertyScrubClickUntil=0;e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener('click',e=>{if(performance.now()<propertyScrubClickUntil&&e.target.closest('#properties,#document-properties,#floor-properties')){propertyScrubClickUntil=0;e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener('keydown',e=>{
  if(!propertyScrub?.started)return;
  if(e.key==='Escape'||(e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();e.stopImmediatePropagation();finishPropertyScrub(true)}

@@ -16,7 +16,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   },options);return ids}
   const read=()=>page.evaluate(()=>JSON.parse(JSON.stringify(SpatialEditor.document.objects))),count=()=>page.evaluate(()=>SpatialEditor.undoCount),near=(a,b,msg='value')=>assert(Math.abs(a-b)<1e-5,`${msg}: ${a} != ${b}`);
   const select=()=>page.evaluate(ids=>ids.filter(id=>SpatialEditor.document.objects.find(o=>o.id===id)?.type!=='hole').forEach((id,i)=>SpatialEditor.select(id,i>0,true)),ids);
-  async function start(key,badge=false){const input=page.locator(`#prop-${key}`),target=badge?page.locator(`[data-property-scrub="${key}"]>span`):input;await target.scrollIntoViewIfNeeded();const box=await target.boundingBox(),p={x:box.x+box.width/2,y:box.y+box.height/2};await page.mouse.move(p.x,p.y);await page.mouse.down();return p}
+  async function start(key,badge=false){return startTarget(badge?`[data-property-scrub="${key}"]>span`:'#prop-'+key)}
+  async function startTarget(selector){const target=page.locator(selector);await target.scrollIntoViewIfNeeded();const box=await target.boundingBox(),p={x:box.x+box.width/2,y:box.y+box.height/2};await page.mouse.move(p.x,p.y);await page.mouse.down();return p}
   async function move(p,dx,keys=[]){for(const key of keys)await page.keyboard.down(key);await page.mouse.move(p.x+dx,p.y,{steps:5});for(const key of keys)await page.keyboard.up(key)}
   async function scrub(key,dx,keys=[],badge=false){const p=await start(key,badge);await move(p,dx,keys);await page.mouse.up()}
   // Live preview has no history entry; one release commits the complete gesture.
@@ -71,9 +72,35 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   // A plain click and small hand jitter still allow normal keyboard entry.
   await fresh();before=await read();undo=await count();p=await start('px');await move(p,2);await page.mouse.up();assert.deepEqual(await read(),before);assert.equal(await count(),undo);const input=page.locator('#prop-px');await input.fill('650');await input.press('Tab');near((await read())[0].position[0],650);
   await page.locator('#properties [data-action="lock"]').click();before=await read();await scrub('dimensionX',25);assert.deepEqual(await read(),before,'locked fields cannot scrub');
+  // Non-axis components use their own scope, limits and integer count semantics.
+  async function dragField(selector,dx,keys=[]){const point=await startTarget(selector);await move(point,dx,keys);await page.mouse.up()}
+  await fresh({types:['stairs']});before=await read();undo=await count();
+  await dragField('label[for="flight-steps"]',20,['Shift']);after=await read();
+  assert.equal(after[0].flights[0].steps,before[0].flights[0].steps+2);assert.equal(after[0].countMode,'manual');assert.equal(await count(),Math.min(80,undo+1));
+  await page.locator('[data-action="undo"]').click();assert.deepEqual(await read(),before);
+  await fresh({types:['ladder','ladder'],multi:true});
+  await page.evaluate(()=>{const A=SpatialEditor,[a,b]=A.document.objects;a.opacity=.4;b.opacity=.6;A.select(a.id,false,true);A.select(b.id,true,true)});
+  p=await startTarget('#prop-opacity');await move(p,25);after=await read();assert(after[0].opacity>.4&&after[1].opacity<1);near(after[1].opacity-after[0].opacity,.2);
+  await page.keyboard.press('Escape');await page.mouse.up();near((await read())[0].opacity,.4);
+  await dragField('label[for="prop-opacity"]',140);after=await read();near(after[1].opacity,1);near(after[0].opacity,.8);
+  await fresh();await page.evaluate(()=>{const A=SpatialEditor,o=StudioModel.createPrimitive(A.document,'tube',[0,0,0],[200,200,100]);A.document.objects.push(o);A.select(o.id,false,true)});
+  const outer=+(await page.locator('#prop-shape_radius').inputValue());await dragField('#prop-shape_radius',14);near((await read())[1].geometry.radius,outer+14);
+  await page.evaluate(()=>{const A=SpatialEditor,o=StudioModel.createPrimitive(A.document,'cylinder',[400,0,0]);A.document.objects.push(o);A.select(o.id,false,true)});
+  await dragField('#prop-quality',40);assert.equal((await read())[2].geometry.quality,4);
+  await dragField('label[for="prop-quality"]',-40);assert.equal((await read())[2].geometry.quality,3);
+  // Settings remain editable with a locked component selected.
+  await page.locator('#properties [data-action="lock"]').click();
+  await page.locator('[data-panel="floor"]').click();const elevation=+(await page.locator('#floor-height').inputValue());
+  await dragField('#floor-height',15);near(await page.evaluate(()=>SpatialEditor.document.floors[0].height),elevation+15);
+  await page.locator('[data-panel="document"]').click();const grid=+(await page.locator('#doc-gridSize').inputValue());
+  await dragField('#doc-gridSize',20,['Shift']);near(await page.evaluate(()=>SpatialEditor.document.gridSize),grid+2);
+  await page.evaluate(()=>SpatialEditor.createDocument('curve','曲线属性拖动'));await page.locator('[data-panel="properties"]').click();
+  const titleSize=+(await page.locator('#curve-titleSize').inputValue());await dragField('label[for="curve-titleSize"]',10);near(await page.evaluate(()=>SpatialEditor.document.curve.titleSize),titleSize+10);
+  await page.evaluate(()=>{const A=SpatialEditor;A.createDocument('flowchart','流程图属性拖动');const o=StudioModel.createObject(A.document,'flowNode',[200,200,0]);A.document.objects.push(o);A.select(o.id,false,true)});
+  const width=+(await page.locator('#prop-nodeWidth').inputValue());await dragField('#prop-nodeWidth',15);near(await page.evaluate(()=>SpatialEditor.document.objects[0].nodeWidth),width+15);
   // The touch-width panel has the same drag target and behavior.
   await fresh();await page.setViewportSize({width:390,height:1000});await page.locator('[data-shell-pane="properties"]').click();await scrub('dimensionX',25);near(+(await page.locator('#prop-dimensionX').inputValue()),265);
   const out=path.join(__dirname,'../qa/property-scrub');fs.mkdirSync(out,{recursive:true});await page.screenshot({path:path.join(out,'390.png'),fullPage:true});assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({views:3,axes:9,cancellations:7,errors},null,2));
-  console.log('PASS Chrome property scrubbing: grid-enabled exact sizes and all nine values in three views, live preview/single history, mixed fractional differences, Shift precision, grid/Ctrl/Command independence, minimum/reverse, host/circular coupling, seven cancellation paths, invalid batch, click/typing/locks and narrow panel.');
+  console.log('PASS Chrome property scrubbing: grid-enabled exact sizes and all nine values in three views, live preview/single history, mixed fractional differences, Shift precision, grid/Ctrl/Command independence, minimum/reverse, host/circular coupling, seven cancellation paths, invalid batch, click/typing/locks, flight counts, mixed opacity, primitive radius and mesh quality, floor/grid/curve/flow settings and narrow panel.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

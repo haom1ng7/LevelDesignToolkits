@@ -13,19 +13,19 @@ function pick(q){return R.pickAll(q,A.scene,A.document,A.view)[0]?.id}
 function solve(doc,src,total,mode='plan'){const view={mode,side:'front',scope:'all'},cache=S.prepare(doc,[src.id],M.viewBasis(doc,view),view,false);return S.solve(cache,total,1)}
 try{
  // Separate buttons fix each plane shape while preserving one-step history and cancellation.
- blank();d.querySelector('[data-tool="ellipse"]').click();assert.equal(A.tool,'ellipse');assert(d.querySelector('#creation-options').hidden);
- const shapeHistory=A.undoCount;drag([100,100],[300,200]);const ellipse=A.document.objects.at(-1);assert.equal(ellipse.type,'plane');assert.equal(ellipse.shape,'ellipse');assert.equal(A.undoCount,shapeHistory+1);assert.equal(A.tool,'ellipse');
+ blank();d.querySelector('[data-tool="cylinder"]').click();assert.equal(A.tool,'cylinder');assert(d.querySelector('#creation-options').hidden);
+ const shapeHistory=A.undoCount;drag([100,100],[300,200]);const ellipse=A.document.objects.at(-1);assert.equal(ellipse.type,'solid');near(ellipse.geometry.radius,100);near(ellipse.geometry.height,100);assert.equal(A.undoCount,shapeHistory+1);assert.equal(A.tool,'cylinder');
  const ellipseJSON=JSON.stringify(ellipse);A.command('undo');assert.equal(A.document.objects.length,0);A.command('redo');assert.equal(JSON.stringify(A.document.objects.at(-1)),ellipseJSON);
- d.querySelector('[data-tool="plane"]').click();drag([400,100],[700,400]);assert.equal(A.document.objects.at(-1).shape,undefined,'rectangle does not inherit ellipse choice');
+ d.querySelector('[data-tool="cube"]').click();drag([400,100],[700,400]);assert.equal(A.document.objects.at(-1).shape,undefined,'rectangle does not inherit ellipse choice');
  A.setTool('hole');const shapeInput=d.querySelector('#creation-shape');shapeInput.value='ellipse';shapeInput.dispatchEvent(new w.Event('change',{bubbles:true}));drag([500,200],[600,300]);assert.equal(A.document.objects.at(-1).shape,'ellipse');assert.equal(A.document.objects.at(-1).type,'hole');
  A.setTool('plane');drag([800,100],[1000,300]);assert.equal(A.document.objects.at(-1).shape,undefined,'hole shape does not affect rectangle');A.setTool('hole');assert.equal(shapeInput.value,'ellipse','hole retains its shape');shapeInput.value='rectangle';shapeInput.dispatchEvent(new w.Event('change',{bubbles:true}));
  A.setTool('ellipse');const beforeCancel=JSON.stringify(A.project),cancelHistory=A.undoCount;pointer('pointerdown',[100,450]);pointer('pointermove',[300,650]);pointer('pointercancel',[300,650]);assert.equal(JSON.stringify(A.project),beforeCancel);assert.equal(A.undoCount,cancelHistory);assert(!d.querySelector('[data-create-preview]'));
  pointer('pointerdown',[100,450]);pointer('pointermove',[300,650]);A.setTool('plane');pointer('pointerup',[300,650]);assert.equal(JSON.stringify(A.project),beforeCancel,'switching tools cancels unfinished ellipse');
  A.setTool('ellipse');pointer('contextmenu',[1100,750],{button:2});assert.equal(A.tool,'select');assert.equal(A.undoCount,cancelHistory);
  A.setTool('ellipse');c.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));assert.equal(A.tool,'select');
- A.setTool('ellipse');c.dispatchEvent(new w.KeyboardEvent('keydown',{key:'p',code:'KeyP',bubbles:true}));assert.equal(A.tool,'plane','P always selects rectangle');
- for(const mode of ['elevation','solid']){d.querySelector(`[data-view="${mode}"]`).click();assert(d.querySelector('[data-tool="plane"]').disabled);assert(d.querySelector('[data-tool="ellipse"]').disabled)}
- A.createDocument('curve');assert(d.querySelector('[data-tool="plane"]').disabled);assert(d.querySelector('[data-tool="ellipse"]').disabled);
+ A.setTool('ellipse');c.dispatchEvent(new w.KeyboardEvent('keydown',{key:'p',code:'KeyP',bubbles:true}));assert.equal(A.tool,'cube','P selects the box');
+ for(const mode of ['elevation','solid']){d.querySelector(`[data-view="${mode}"]`).click();assert.equal(d.querySelector('[data-tool="cube"]').disabled,mode==='elevation');assert.equal(d.querySelector('[data-tool="cylinder"]').disabled,mode==='elevation')}
+ A.createDocument('curve');assert(d.querySelector('[data-tool="cube"]').disabled);assert(d.querySelector('[data-tool="cylinder"]').disabled);
  for(const type of ['plane']){blank();A.setTool(type);drag([100,100],[300,200]);const id=A.document.objects.at(-1).id;tap([1100,750]);assert.equal(A.tool,'select');assert.equal(A.selection.id,id);A.setTool(type);tap([150,150]);assert.equal(A.tool,'select');assert.equal(A.selection.id,id)}
  let doc=blank(),p=add(doc,'plane',[100,100,0],{points:[[0,0],[300,0],[300,300],[0,300]]}),p2=add(doc,'plane',[500,100,0],{points:[[0,0],[300,0],[300,300],[0,300]]});
  refresh();assert(d.querySelector('[data-tool="cut"]').disabled);A.select(p.id,false,true);assert(!d.querySelector('[data-tool="cut"]').disabled);A.setTool('hole');assert(d.querySelector(`[data-selection-outline="${p.id}"]`));

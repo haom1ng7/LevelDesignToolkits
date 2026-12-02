@@ -56,9 +56,11 @@ function volume(polys){
 const occupied=p=>{if(!p.length)return false;const b=bounds(p),size=b.max.reduce((v,n,i)=>v*Math.max(0,n-b.min[i]),1);return volume(p)>Math.max(1e-12,size*1e-9)};
 function fromFaces(faces){return faces.flatMap(f=>window.StudioMeshExport.faceTriangles(f).map(polygon).filter(Boolean))}
 function source(d,o){
- if(o.type==='solid')return o.mesh.map(r=>polygon(r.map(p=>M.world(d,o,p)))).filter(Boolean);
+ if(o.geometry&&(o.primitive==='doorway'||M.blockoutShapes?.[o.primitive]))return fromFaces(M.geometry(d,o));
+ if(o.type==='solid')return M.solidMesh(o).map(r=>polygon((o.scale?.reduce((a,b)=>a*b,1)<0?[...r].reverse():r).map(p=>M.world(d,o,p)))).filter(Boolean);
  // A stair is a collection of closed slabs. Decorative risers in the scene
  // must not participate as open surfaces in a volume operation.
+ if(o.type==='stairs'&&o.stairsType)return fromFaces(M.geometry(d,o));
  if(o.type==='stairs'){
   let result=[];for(const f of o.flights){
    if(!f.steps){result=operation(result,fromFaces(M.geometry(d,{...o,flights:[f]})),'union');continue}
@@ -75,8 +77,12 @@ function source(d,o){
  }
  return fromFaces(faces);
 }
+function localRing(d,o,points){
+ const ring=points.map(v=>M.local(d,o,v));
+ return o.scale?.reduce((a,b)=>a*b,1)<0?ring.reverse():ring;
+}
 function resultObject(d,o,polys,label,reserved){
- return {id:o.id,type:'solid',name:M.derivedName(d,o,label,reserved),floor:o.floor,position:[...o.position],orientation:[...o.orientation],visible:true,locked:false,opacity:o.opacity,fill:o.fill,stroke:o.stroke,width:o.width??1,mesh:polys.map(p=>p.points.map(v=>M.local(d,o,v)))};
+ return {id:o.id,type:'solid',name:M.derivedName(d,o,label,reserved),floor:o.floor,position:[...o.position],orientation:[...o.orientation],scale:[...(o.scale||[1,1,1])],visible:true,locked:false,opacity:o.opacity,fill:o.fill,stroke:o.stroke,width:o.width??1,mesh:polys.map(p=>localRing(d,o,p.points))};
 }
 function setComponents(d,ids,mode){
  if(d?.type!=='space'||!['intersect','difference'].includes(mode))throw Error('集合工具仅支持空间实体');
@@ -105,12 +111,13 @@ function setComponents(d,ids,mode){
  d.objects=next;return roots.map(o=>o.id).filter(id=>next.some(o=>o.id===id));
 }
 const geometry=M.geometry,controls=M.controls,validate=M.validate,validGeometry=M.validGeometry;
-function validMesh(o){return Array.isArray(o.mesh)&&o.mesh.length>=4&&o.mesh.length<=LIMIT&&o.mesh.every(r=>Array.isArray(r)&&r.length>=3&&r.length<=2000&&r.every(p=>Array.isArray(p)&&p.length===3&&p.every(v=>Number.isFinite(v)&&Math.abs(v)<1e6))&&M.nonzero(r))&&/^#[0-9a-f]{6}$/i.test(o.fill)&&/^#[0-9a-f]{6}$/i.test(o.stroke)}
-M.geometry=(d,o)=>o.type==='solid'?(o.freeVertices?o.mesh.map(points=>({owner:o,points,holes:[],side:.7+.3*Math.abs(M.mat(o.orientation,M.faceNormal(points))[2])})):M.mergeFaces(o.mesh.map(points=>({owner:o,points,holes:[],side:.7+.3*Math.abs(M.mat(o.orientation,M.faceNormal(points))[2])})))).map(f=>({...f,points:f.points.map(p=>M.world(d,o,p)),holes:f.holes.map(r=>r.map(p=>M.world(d,o,p)))})):geometry(d,o);
-M.controls=(d,o,view,flight=0)=>{if(o.type!=='solid')return controls(d,o,view,flight);const b=bounds(o.mesh.map(points=>({points})));return Array.from({length:8},(_,index)=>({index,point:M.world(d,o,[0,1,2].map(i=>(index>>i)&1?b.max[i]:b.min[i]))}))};
+M.solidMesh=o=>o.mesh;
+function validMesh(o){const mesh=M.solidMesh(o);return Array.isArray(mesh)&&mesh.length>=4&&mesh.length<=LIMIT&&mesh.every(r=>Array.isArray(r)&&r.length>=3&&r.length<=2000&&r.every(p=>Array.isArray(p)&&p.length===3&&p.every(v=>Number.isFinite(v)&&Math.abs(v)<1e6))&&M.nonzero(r))&&/^#[0-9a-f]{6}$/i.test(o.fill)&&/^#[0-9a-f]{6}$/i.test(o.stroke)}
+M.geometry=(d,o)=>o.type==='solid'?(o.freeVertices?M.solidMesh(o).map(points=>({owner:o,points,holes:[],side:.7+.3*Math.abs(M.mat(o.orientation,M.faceNormal(points))[2])})):M.mergeFaces(M.solidMesh(o).map(points=>({owner:o,points,holes:[],side:.7+.3*Math.abs(M.mat(o.orientation,M.faceNormal(points))[2])})))).map(f=>({...f,points:f.points.map(p=>M.world(d,o,p)),holes:f.holes.map(r=>r.map(p=>M.world(d,o,p)))})):geometry(d,o);
+M.controls=(d,o,view,flight=0)=>{if(o.type!=='solid')return controls(d,o,view,flight);const b=bounds(M.solidMesh(o).map(points=>({points})));return Array.from({length:8},(_,index)=>({index,point:M.world(d,o,[0,1,2].map(i=>(index>>i)&1?b.max[i]:b.min[i]))}))};
 M.validGeometry=d=>validGeometry(d)&&d.objects.filter(o=>o.type==='solid').every(validMesh);
 M.validate=input=>{for(const d of input?.documents||[])for(const o of d.objects||[])if(o.type==='solid'&&(d.type!=='space'||!validMesh(o)))throw Error('集合实体轮廓数据不正确');return validate(input)};
 // Bake a closed boundary for free vertex editing, including hosted openings.
-M.vertexMesh=(d,o)=>source(d,o).flatMap(p=>window.StudioMeshExport.faceTriangles({points:p.points,holes:[]}).map(t=>t.map(v=>M.local(d,o,v))));
+M.vertexMesh=(d,o)=>source(d,o).flatMap(p=>window.StudioMeshExport.faceTriangles({points:p.points,holes:[]}).map(t=>localRing(d,o,t)));
 Object.assign(M,{setComponents,setSolidTypes:types});
 })();

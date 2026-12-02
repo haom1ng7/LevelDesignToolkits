@@ -46,13 +46,13 @@ function moveCameraFrame(now){
 }
 function beginCameraNavigation(e){
  const k=cameraKey(e);if(!k||e.ctrlKey||e.metaKey||e.altKey||textInput(e.target)||composingKey(e)||!cameraNavigationAvailable())return false;
- e.preventDefault();if(!e.repeat){if(drag?.kind==='orbit')drag.navigated=true;cameraKeys.add(k);if(cameraFrame===null){cameraTickAt=performance.now();cameraFrame=requestAnimationFrame(moveCameraFrame)}}return true;
+ e.preventDefault();if(!e.repeat){cameraKeys.add(k);if(cameraFrame===null){cameraTickAt=performance.now();cameraFrame=requestAnimationFrame(moveCameraFrame)}}return true;
 }
 function adjustCameraMoveSpeed(e){
  if(doc()?.type!=='space'||view.mode!=='solid'||!(e.buttons&2)&&drag?.kind!=='orbit')return false;
  // Treat a wheel detent as one step, while retaining fine trackpad deltas.
  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?800:1);
- if(delta){if(drag?.kind==='orbit')drag.rateAdjusted=true;changeCameraMoveSpeed(clamp(-delta/100,-4,4))}
+ if(delta)changeCameraMoveSpeed(clamp(-delta/100,-4,4));
  return true;
 }
 document.addEventListener('keyup',e=>{const k=cameraKey(e);if(k)cameraKeys.delete(k);if(!cameraKeys.size)stopCameraNavigation()});

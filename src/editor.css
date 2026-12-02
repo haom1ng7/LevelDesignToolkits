@@ -1,22 +1,18 @@
-/* Shared editor controls and geometry. The Endfield/maximal composition is in
+/* Shared editor controls and geometry. The Endfield composition is in
    endfield-shell.css, appended by the offline build. Shell colors remain
    independent of artwork, project data and export colors. */
 @font-face{font-family:Saira;src:url('UI_SAIRA_DATA') format('truetype');font-weight:100 900;font-stretch:50% 125%;font-display:swap}
 @font-face{font-family:'Noto Sans SC';src:url('UI_NOTO_SANS_SC_DATA') format('woff2');font-weight:100 900;font-display:swap}
 :root{
   font-size:110%;color-scheme:light;
-  --ark-signal:#18d1ff;--ark-on-signal:#08141a;--ark-focus:#007fa3;
-  --ark-ink:#182127;--ark-ink-2:#58656d;--ark-paper:#edf0f2;--ark-panel:#ffffff;
-  --ark-rule:#ccd3d8;--ark-chip:#e1e7eb;--ark-ground:#dce2e6;--ark-danger:#ad3535;
-  --ark-command:#10161a;--ark-command-text:#f4f6f6;--ark-command-rule:#39434a;
-  --ark-cut:.375rem;--ark-font-ui:Saira,var(--ark-font-text);
+  --ark-font-ui:Saira,var(--ark-font-text);
   --ark-font-text:'Noto Sans SC','Microsoft YaHei','PingFang SC','Segoe UI',sans-serif;
   --ark-mech:cubic-bezier(.16,1,.3,1);
   --accent:var(--ark-ink);--border:var(--ark-rule);--muted:var(--ark-ink-2);--panel:var(--ark-panel);
   font-family:var(--ark-font-ui);color:var(--ark-ink);background:var(--ark-paper);font-synthesis:none;font-variant-numeric:tabular-nums;
 }
-:root[data-theme=dark]{color-scheme:dark;--ark-ink:#edf2f5;--ark-ink-2:#acb8c1;--ark-paper:#181f25;--ark-panel:#202930;--ark-rule:#3d4a54;--ark-chip:#2c3943;--ark-ground:#11181d;--ark-danger:#ff9e9e;--ark-focus:#18d1ff}
-@media(prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;--ark-ink:#edf2f5;--ark-ink-2:#acb8c1;--ark-paper:#181f25;--ark-panel:#202930;--ark-rule:#3d4a54;--ark-chip:#2c3943;--ark-ground:#11181d;--ark-danger:#ff9e9e;--ark-focus:#18d1ff}}
+:root[data-theme=dark]{color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark}}
 *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--ark-rule) transparent}
 html,body{height:100%;margin:0;overflow:hidden}html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 body{display:flex;flex-direction:column;font-size:.8125rem}h1,h2,h3,p{margin:0}h2{font-size:.9375rem}h3{font-size:.875rem}
@@ -26,7 +22,7 @@ button.primary{background:var(--ark-ink);color:var(--ark-panel)}button.primary:h
 button.danger,[data-action=delete],[data-action=delete-event],[data-action=delete-node],.event-delete{color:var(--ark-danger)}button.danger:hover,.event-delete:hover{background:var(--ark-danger);color:var(--ark-panel)}
 button:focus-visible,summary:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--ark-focus);outline-offset:-3px}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ark-focus);outline-offset:1px}
-input:not([type=checkbox]):not([type=range]),select,textarea{width:100%;min-width:0;border:1px solid var(--ark-rule);border-radius:0;background:var(--ark-panel);padding:.5625rem .625rem;font-variant-numeric:tabular-nums}
+input:not([type=checkbox]):not([type=range]),select,textarea{width:100%;min-width:0;border:1px solid var(--ark-rule);border-radius:0;background:var(--ark-input);padding:.5625rem .625rem;font-variant-numeric:tabular-nums}
 input:hover,select:hover,textarea:hover{border-color:var(--ark-ink-2)}input[type=color]{padding:.1875rem!important;height:2.25rem;width:2.875rem!important;flex:none}
 input[type=range]{width:6.25rem;accent-color:var(--ark-focus)}input[type=checkbox]{appearance:none;width:1rem;height:1rem;flex:none;margin:0;border:1px solid var(--ark-ink-2);background:var(--ark-panel);display:grid;place-content:center;cursor:pointer}
 input[type=checkbox]:checked{background:var(--ark-signal);border-color:var(--ark-focus)}input[type=checkbox]:checked:after{content:'';width:.4375rem;height:.25rem;border-left:2px solid var(--ark-on-signal);border-bottom:2px solid var(--ark-on-signal);transform:translateY(-1px) rotate(-45deg)}
@@ -56,11 +52,17 @@ small,.muted{color:var(--ark-ink-2)}kbd{font:.625rem var(--ark-font-ui);backgrou
 .action-arrow{display:grid;place-items:center;border-left:1px solid #08141a40;padding-left:.625rem}.action-arrow .ui-icon{width:1rem;height:1rem}.actions .theme-toggle{padding:0;margin-left:.25rem;border-left:1px solid var(--ark-command-rule)}
 /* The drawing fills the center. Two unequal rails have stable, readable fields. */
 .workspace{display:grid;grid-template-columns:15rem minmax(0,1fr) 21.5rem;flex:1;min-height:0;overflow:hidden;background:var(--ark-ground)}
-aside{min-width:0;overflow:auto;background:var(--ark-panel);padding:1.125rem 1rem}.left{border-right:1px solid var(--ark-rule);display:flex;flex-direction:column}.right{border-left:1px solid var(--ark-rule)}aside>*{flex-shrink:0}
+aside{min-width:0;overflow:auto;background:var(--ark-panel);padding:1.125rem 1rem}.left{border-right:1px solid var(--ark-rule);display:flex;flex-direction:column}.right{display:grid;grid-template-rows:var(--component-height,40%) .5rem minmax(0,1fr);min-width:0;min-height:0;border-left:1px solid var(--ark-rule)}
+#workspace-components{min-height:0}aside>*{flex-shrink:0}
 /* Sidebar scrollbars overlay the existing edge padding instead of resizing fields. */
 .workspace{position:relative}
-.workspace.overlay-scrollbars>aside{scrollbar-width:none}
-.workspace.overlay-scrollbars>aside::-webkit-scrollbar{display:none}
+.workspace aside{min-height:0;overflow:clip}
+.right>aside,#floor-panel{display:flex;flex-direction:column}
+#floor-panel{min-height:0;flex-shrink:1}
+#floor-panel>.section-heading,#floor-panel>.check{flex:none}
+.workspace .sidebar-content{min-height:0;flex-shrink:1;overflow:auto;overscroll-behavior:contain}
+.workspace.overlay-scrollbars .sidebar-content{scrollbar-width:none}
+.workspace.overlay-scrollbars .sidebar-content::-webkit-scrollbar{display:none}
 .sidebar-scrollbar{position:absolute;z-index:10;width:.625rem;touch-action:none;cursor:default}
 .sidebar-scrollbar:focus-visible{outline:none}
 .sidebar-scrollbar-thumb{position:absolute;left:.25rem;right:.25rem;background:var(--ark-ink-2);opacity:0;border-radius:1rem;box-shadow:0 0 0 3px var(--ark-panel);pointer-events:none;transition:opacity 180ms var(--ark-mech),left 180ms var(--ark-mech),right 180ms var(--ark-mech)}
@@ -74,6 +76,7 @@ aside{min-width:0;overflow:auto;background:var(--ark-panel);padding:1.125rem 1re
 .drawing-heading-actions{display:flex;align-items:center;gap:.625rem}.badge{font-size:1.375rem;line-height:1;font-weight:500;color:var(--ark-ink-2)}.drawing-heading-actions .add-document{display:flex;align-items:center;gap:.25rem;font-size:.6875rem;background:var(--ark-ink);color:var(--ark-panel)}.add-document>span{font-size:1.125rem;line-height:1}.project-dock .add-document:hover{background:var(--ark-signal);color:var(--ark-on-signal)}
 #document-select{font-size:.75rem}.sub-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem;margin-top:.5rem}.sub-actions button{font-size:.6875rem;min-height:2rem}
 .check{display:flex;align-items:center;gap:.4375rem;font-size:.6875rem;white-space:nowrap;cursor:pointer}.left .check{margin-top:.75rem;color:var(--ark-ink-2)}
+#floor-panel .check:has(input:disabled){opacity:.55;cursor:default}
 #floor-panel{padding-bottom:1rem;border-bottom:1px solid var(--ark-rule);margin-top:1.125rem}.floor-row{display:flex;align-items:center;gap:.1875rem;border-bottom:1px solid var(--ark-rule)}.floor-row button:first-child{flex:1;min-width:0;text-align:left;font-size:.75rem;padding:.625rem}.floor-row small{float:right;color:inherit;font-size:.6875rem}.floor-row button.active{background:var(--ark-chip);color:var(--ark-ink);box-shadow:inset 3px 0 var(--ark-signal)}.floor-row [data-floor-visible]{width:2.5rem;flex:none;padding:.5rem}
 .tool-heading{padding-top:.375rem}.tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem}
 .tool-grid button{display:flex;align-items:center;gap:.4375rem;min-height:2.5rem;text-align:left;font-size:.75rem;padding:.5rem .4375rem;white-space:nowrap;border:1px solid transparent}
@@ -95,17 +98,13 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden
 #space-options{flex:none;padding:.4375rem 1rem;background:var(--ark-panel);border-bottom:1px solid var(--ark-rule);gap:1rem}#creation-options{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:.625rem;padding:.4375rem 1rem;border-bottom:1px solid var(--ark-rule);font-size:.6875rem}#creation-options label{display:flex;align-items:center;gap:.5rem}#creation-options span{color:var(--ark-ink-2)}#creation-shape{width:10rem;padding:.3125rem}
 #stage{flex:1;min-height:0;position:relative;overflow:hidden}#canvas{width:100%;height:100%;display:block;touch-action:none;outline:none;font-family:'Microsoft YaHei','Segoe UI',sans-serif}.object{cursor:default}.object.locked{cursor:not-allowed}.hit{fill:none;stroke:transparent;stroke-width:18}.handle,.midpoint{cursor:crosshair}#canvas.drawing .object{cursor:default}#canvas .rotate-ring{cursor:grab}#canvas.rotating .rotate-ring{cursor:grabbing}.pacing-node{cursor:move}
 .canvas-bottom{flex:none;min-height:2.5rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:0 1rem;border-top:1px solid var(--ark-rule);background:var(--ark-panel);color:var(--ark-ink-2);font-size:.6875rem}#selection-info{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.zoom{display:flex;align-items:center;gap:.125rem;flex:none}.zoom button{min-width:2.25rem;min-height:2.25rem;padding:.25rem;font-size:1.125rem}.zoom span{min-width:2.625rem;padding:0 .25rem;text-align:center;font-size:.6875rem;white-space:nowrap;font-variant-numeric:tabular-nums}
-/* Empty stage: one blueprint layer and two direct, illustrated entry actions. */
+/* Empty-stage geometry. Its typography and diagrams live in the shell. */
 body[data-document=empty] .canvas-top,body[data-document=empty] .workspace-readout{display:none}
-#welcome{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.75rem;padding:2rem;overflow:auto;background-color:var(--ark-paper);background-image:linear-gradient(color-mix(in srgb,var(--ark-rule) 40%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ark-rule) 40%,transparent) 1px,transparent 1px);background-size:3rem 3rem}
-.welcome-heading{width:min(100%,36rem)}.welcome-heading .ui-eyebrow{margin-bottom:.5rem}.welcome-heading h2{font-family:var(--ark-font-text);font-size:clamp(1.375rem,2.4vw,2rem);font-weight:800;line-height:1.4;letter-spacing:-.03em}.welcome-heading p{margin-top:.5rem;font-size:.75rem;color:var(--ark-ink-2);line-height:1.8}
-.template-cards{display:grid;grid-template-columns:1fr 1fr;gap:1rem;width:min(100%,36rem)}
-.template-cards button{display:flex;flex-direction:column;min-width:0;padding:1.25rem;text-align:left;background:var(--ark-panel);border:1px solid var(--ark-rule);border-top:3px solid var(--ark-ink);transition:border-color 180ms var(--ark-mech),background-color 180ms var(--ark-mech)}.template-cards button:hover{border-color:var(--ark-focus);background:var(--ark-panel)}
-.template-top{display:flex;align-items:center;justify-content:space-between;gap:.625rem}.template-top .ui-eyebrow{color:var(--ark-ink)}.template-index{font-size:1.125rem;font-weight:400;color:var(--ark-ink-2)}
-.template-diagram{width:100%;height:9rem;margin:1rem 0;color:var(--ark-ink);flex:none}.diagram-wall,.diagram-nodes{fill:var(--ark-panel)}.diagram-side{fill:var(--ark-chip)}.diagram-floor{fill:var(--ark-paper)}.diagram-grid{stroke:var(--ark-rule)}.diagram-nodes{stroke:var(--ark-focus)}
-.template-caption{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding-top:1rem;border-top:1px solid var(--ark-rule);width:100%}.template-cards b{font-family:var(--ark-font-text);font-size:1.25rem;line-height:1.5}.template-arrow{display:grid;place-items:center;flex:none;width:2.25rem;height:2.25rem;background:var(--ark-paper);font-size:1.375rem}.template-cards button:hover .template-arrow{background:var(--ark-signal);color:var(--ark-on-signal)}
-@keyframes panel-reveal{from{clip-path:inset(0 100% 0 0);transform:translateX(-8px)}to{clip-path:inset(0);transform:none}}
-.welcome-heading,.template-cards{animation:panel-reveal 420ms var(--ark-mech) both}.template-cards{animation-delay:60ms}
+#welcome{position:absolute;inset:0;display:flex;flex-direction:column;overflow:auto}
+.welcome-heading h2,.template-cards b{font-family:var(--ark-font-text)}
+.template-cards button{text-align:left;min-width:0}
+.template-arrow{display:grid;place-items:center;flex:none;font-size:1.375rem}
+.diagram-grid{stroke:var(--ark-rule)}
 
 /* Inspector */
 .inspector-selection{display:flex;align-items:center;flex-wrap:wrap;gap:.375rem;margin-bottom:1rem}
@@ -128,6 +127,9 @@ body[data-document=empty] .canvas-top,body[data-document=empty] .workspace-reado
 .axis-field>span{display:grid;place-items:center;flex:none;width:1rem;background:var(--axis-color);color:#fff;font-size:.625rem;font-weight:700}
 .axis-field input[type=number]{padding:.4375rem .25rem;border:0;font-size:.6875rem;background:transparent;min-height:2rem;appearance:textfield;cursor:ew-resize}
 .axis-field input:focus{cursor:text}.axis-field.scrubbing{outline:1px solid var(--axis-color)}
+.property:has(>input[type=number]:enabled)>label,.property>input[type=number]:enabled{cursor:ew-resize;touch-action:pan-y}
+.property>input[type=number]:enabled:focus{cursor:text}
+.property.scrubbing input{outline:1px solid var(--ark-ink)}
 .property-scrubbing,.property-scrubbing *{cursor:ew-resize!important;user-select:none!important}
 .axis-field input::-webkit-inner-spin-button,.axis-field input::-webkit-outer-spin-button{appearance:none;margin:0}
 .axis-field:focus-within{outline:1px solid var(--ark-ink)}
@@ -167,7 +169,7 @@ dialog{width:min(37.5rem,calc(100vw - 2rem));max-height:88dvh;overflow:auto;marg
 
 
 /* Shared panel refinements: state rules, quiet empty states, square actions. */
-.inspector-heading{padding-bottom:1rem;border-bottom:1px solid var(--ark-rule)}.panel-tabs{margin:1rem 0 1.25rem}.panel-tabs button{flex:1}
+.inspector-heading{padding-bottom:1rem}.panel-tabs{margin:1rem 0 1.25rem}.panel-tabs button{flex:1}
 .right .inspector-section{border:0;border-top:1px solid var(--ark-rule)}.right .inspector-section>summary{background:var(--ark-paper);padding:.625rem}.inspector-section-body{padding:.25rem .375rem .625rem}
 .empty-inspector{padding:2rem 1rem;margin-top:1rem;border-block:1px solid var(--ark-rule);text-align:center}.empty-inspector b{font-size:.8125rem}.empty-inspector small{font-size:.6875rem}
 .button-row button{border:1px solid var(--ark-rule)}.axis-field:focus-within{outline:1px solid var(--ark-focus)}
@@ -179,9 +181,9 @@ dialog{border-color:var(--ark-rule);border-top:3px solid var(--ark-signal);box-s
 @media(min-width:991px) and (max-width:1250px){.workspace{grid-template-columns:13rem minmax(0,1fr) 20rem}.brand-icon,.header-divider{display:none}.command-bar{gap:.5rem;padding-inline:.75rem}.brand b{font-size:.875rem}.actions>button{padding-inline:.625rem}.tool-grid button{font-size:.6875rem;gap:.3125rem}.tool-grid .ui-icon{width:1rem;height:1rem}.tool-grid button kbd{font-size:.5rem}.workspace-readout{display:none}.canvas-heading{padding-inline:1rem}#welcome{padding:1.25rem}.template-cards{gap:.625rem}.template-cards button{padding:.875rem}.template-diagram{height:6rem}}
 @media(max-width:990px){
  .command-bar{min-height:4rem;gap:.5rem;padding:.625rem .875rem}.brand{margin-right:auto}.brand-icon{width:1.75rem}.brand b{font-size:.875rem}.brand small{font-size:.4375rem}.header-divider{display:none}.actions{gap:.125rem}.actions>button{padding-inline:.5rem;font-size:.6875rem}.actions .primary-soft{gap:.625rem;margin-left:.25rem}
- .workspace{display:block;position:relative}.workspace>aside,.workspace>main{height:100%;width:100%;min-height:0;max-height:none}.workspace>aside{padding:1.5rem clamp(1rem,5vw,2.5rem);border:0}.workspace>.left,.workspace>.right{display:none}body[data-pane=tools] .workspace>.left{display:flex}body[data-pane=properties] .workspace>.right{display:block}body[data-pane=tools] .workspace>main,body[data-pane=properties] .workspace>main{display:none}
+ .workspace{display:block;position:relative}.workspace>.left,.workspace>.right,.workspace>main{height:100%;width:100%;min-height:0;max-height:none}.workspace>.left,.workspace>.right{border:0}.workspace aside{padding:1.5rem clamp(1rem,5vw,2.5rem)}.workspace>.left,.workspace>.right{display:none}body[data-pane=tools] .workspace>.left{display:flex}body[data-pane=properties] .workspace>.right{display:grid}body[data-pane=tools] .workspace>main,body[data-pane=properties] .workspace>main{display:none}
  .project-dock{margin:-1.5rem calc(-1 * clamp(1rem,5vw,2.5rem)) 0;padding:1.5rem clamp(1rem,5vw,2.5rem)}.tool-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}.tool-grid button{min-height:2.875rem;font-size:.8125rem;padding-left:.75rem}.section-heading select{max-width:9rem}
- .right #properties,.right #document-properties{max-width:42rem}.right .panel-tabs{max-width:42rem}
+ .right #properties,.right #floor-properties,.right #document-properties{max-width:42rem}.right .panel-tabs{max-width:42rem}
  .mobile-panes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:none;background:var(--ark-command);color:var(--ark-command-text);gap:.25rem;padding:.375rem .5rem calc(.375rem + env(safe-area-inset-bottom))}.mobile-panes button{min-height:3.25rem;font-size:.75rem}.mobile-panes small{display:block;color:inherit;font-size:.5625rem;letter-spacing:.12em;line-height:1.5}.mobile-panes button:hover{background:var(--ark-command-rule)}.mobile-panes [aria-pressed=true]{background:var(--ark-signal);color:var(--ark-on-signal)}.mobile-panes [aria-pressed=true]:hover{background:var(--ark-signal)}.mobile-panes button:focus-visible{outline-color:var(--ark-signal)}
  .export-layout{grid-template-columns:minmax(0,1fr) 13rem}.preview-bar small{display:none}
 }

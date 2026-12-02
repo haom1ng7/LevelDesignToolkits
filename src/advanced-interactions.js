@@ -1,5 +1,5 @@
 let creationSelection=[],creationSnapCache=null,lastCreated=null,rowRename=null,rowStamp=null,previewState=null,previewCamera=null,previewVersion=0,previewDrag=null;
-const creationTools=['plane','ellipse','polygon','freehand','wall','hole','text','route','marker','stairs','ladder','spiral','cube','cone','cylinder','sphere'],shapeChoices={hole:'rectangle',wall:'straight'};
+const creationTools=['plane','ellipse','polygon','freehand','wall','hole','text','route','marker','stairs','ladder','spiral',...Object.keys(M.primitiveNames)],shapeChoices={hole:'rectangle',wall:'straight'};
 function finishRectangle(a){moveSnapGuides=[];if(!a.dragged){tool='select';drawing=null;placementGhost=null;canvas.style.cursor='default';if(a.clickId&&doc().objects.some(o=>o.id===a.clickId))choose(a.clickId);else restoreCreationSelection();status('已切换到选择 · 可直接拖动组件');return}if(a.type==='hole'&&!a.host){status('请从可见且未锁定的平面或墙壁内开始拖动');drawCanvas();return}return finishBaseRectangle(a)}
 function restoreCreationSelection(){const ids=lastCreated?.doc===current?[lastCreated.id]:creationSelection;selection=ids.filter(id=>doc().objects.some(o=>o.id===id));primary=selection[0]||null;eventId=null;floorSelection=null;render()}
 function creationPreview(a){return a.shape==='ellipse'?R.path(M.contour({shape:'ellipse',points:a.points}),true):R.path(a.points,true)}
@@ -20,8 +20,45 @@ function selectionMarkup(o){const a=scene.outlines.get(o.id);if(!a)return '';if(
 let viewPreferences;try{viewPreferences={reverseHorizontal:false,reverseVertical:false,...JSON.parse(localStorage.getItem('spatial-studio-view-controls')||'{}')}}catch{viewPreferences={reverseHorizontal:false,reverseVertical:false}}
 function saveViewPreferences(){try{localStorage.setItem('spatial-studio-view-controls',JSON.stringify(viewPreferences))}catch{}}
 function exitCreation(e){if(flowTool(tool)){e?.preventDefault();e?.stopImmediatePropagation();setTool('select');return true}if(drawing?.kind==='cut'){e?.preventDefault();e?.stopImmediatePropagation();drawing=null;tool='select';canvas.style.cursor='default';render();status('已取消切割');return true}if(!creationTools.includes(tool)&&!drawing&&drag?.kind!=='create-rect')return false;e?.preventDefault();e?.stopImmediatePropagation();finishEditing();if(drag)endDrag(true);drawing=null;placementGhost=null;tool='select';canvas.style.cursor='default';restoreCreationSelection();closeMenus();status('已退出创建 · 可直接拖动所选组件');return true}
-function renameRow(kind,id){finishRowRename(false);finishEditing();const target=kind==='floor'?floor(id):doc().objects.find(o=>o.id===id);if(!target||kind==='component'&&target.locked){status('请先解除组件锁定再改名');return}const b=document.querySelector(kind==='floor'?`[data-floor="${id}"]`:`[data-layer="${id}"]`);if(!b)return;rowRename={kind,id,before:target.name,doc:current};const i=document.createElement('input');i.className='row-rename';i.value=target.name;i.setAttribute('aria-label',kind==='floor'?'楼层名称编辑':'组件名称编辑');b.replaceWith(i);i.addEventListener('keydown',e=>{if(composingKey(e))return;if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();finishRowRename(e.key==='Escape')}});i.addEventListener('blur',()=>finishRowRename(false));i.addEventListener('pointerdown',e=>e.stopPropagation());i.focus();i.select()}
-function finishRowRename(cancel){if(!rowRename)return;const a=rowRename,i=document.querySelector('.row-rename'),value=i?.value.trim();rowRename=null;if(cancel||!value){render();if(!cancel&&!value)status('名称不能为空，已保留原名称');return}mutate(()=>{const d=project.documents.find(d=>d.id===a.doc),t=a.kind==='floor'?d.floors.find(f=>f.id===a.id):d.objects.find(o=>o.id===a.id);t.name=a.kind==='component'?M.uniqueName(d,value,[t.id]):value},'已改名 · Ctrl+Z 可撤销')}
+function renameRow(kind,id){
+ finishRowRename(false);
+ finishEditing();
+ const target=kind==='floor'?floor(id):doc().objects.find(o=>o.id===id);
+ if(!target||kind==='component'&&target.locked){status('请先解除组件锁定再改名');return}
+ const button=document.querySelector(kind==='floor'?`[data-floor="${id}"]`:`[data-layer="${id}"]`);
+ if(!button)return;
+ const input=document.createElement('input');
+ input.className='row-rename';
+ input.value=target.name;
+ input.setAttribute('aria-label',kind==='floor'?'楼层名称编辑':'组件名称编辑');
+ const edit={kind,id,doc:current,button,input};
+ rowRename=edit;
+ // Keep the cached list button attached so selection updates can still reach its row.
+ button.hidden=true;
+ button.after(input);
+ input.addEventListener('keydown',e=>{
+  if(composingKey(e)||!['Enter','Escape'].includes(e.key))return;
+  e.preventDefault();
+  e.stopPropagation();
+  finishRowRename(e.key==='Escape');
+ });
+ input.addEventListener('blur',()=>{if(rowRename===edit)finishRowRename(false)});
+ input.addEventListener('pointerdown',e=>e.stopPropagation());
+ input.focus();
+ input.select();
+}
+function finishRowRename(cancel){
+ if(!rowRename)return;
+ const {kind,id,doc:documentId,button,input}=rowRename,value=input.value.trim();
+ rowRename=null;
+ input.remove();
+ button.hidden=false;
+ if(cancel)return;
+ if(!value){status('名称不能为空，已保留原名称');return}
+ const d=project.documents.find(d=>d.id===documentId),target=kind==='floor'?d?.floors.find(f=>f.id===id):d?.objects.find(o=>o.id===id);
+ if(!target||kind==='component'&&target.locked)return;
+ mutate(()=>{target.name=kind==='component'?M.uniqueName(d,value,[id]):value},'已改名 · Ctrl+Z 可撤销');
+}
 function rowDoubleClick(b,e){if(e.ctrlKey||e.metaKey||e.shiftKey){rowStamp=null;return false}const kind=b.dataset.floor?'floor':'component',id=b.dataset.floor||b.dataset.layer;if(rowStamp?.kind===kind&&rowStamp.id===id&&Date.now()-rowStamp.time<450){rowStamp=null;renameRow(kind,id);return true}rowStamp={kind,id,time:Date.now()};return false}
 function advancedInspector(o){let html='';if(o.type==='spiral')html+='<div class="paired-fields">'+field('总旋转角度 / 度','totalDegrees',+(o.turns*360).toFixed(4),'number','prop','min="0.1" max="2880" step="0.1"')+field('圈数 / 1 圈 = 360°','turns',+o.turns.toFixed(6),'number','prop','min="0.000277778" max="8" step="0.01"')+'</div>';
  if(o.wallPath)html+=field('墙壁高度','wallHeight',o.wallPath.height,'number','prop','min="1" max="10000"');
@@ -29,7 +66,7 @@ function advancedInspector(o){let html='';if(o.type==='spiral')html+='<div class
  return html}
 function objectPlane(o){const host=o.type==='hole'?doc().objects.find(x=>x.id===o.host):o;return {host,world:p=>M.world(doc(),host,o.cut?M.holePoint(o,p):host.type==='wall'?M.facePoint(host,p):[...p,0]),local:p=>o.cut?M.holeLocal(o,M.local(doc(),host,p)):M.faceLocal(host,M.local(doc(),host,p)),normal:o.cut?M.mat(host.orientation,M.unit(M.cross(o.cut.r,o.cut.d))):M.normal(host)}}
 function editBoxVertex(o,j,q){const ps=o.points,anchor=ps[(j+2)%4],u=M.unit([...M.sub(ps[1],ps[0]),0]).slice(0,2),v=M.unit([...M.sub(ps[3],ps[0]),0]).slice(0,2),ua=M.dot(anchor,u),va=M.dot(anchor,v),uq=M.dot(q,u),vq=M.dot(q,v),us=j===0||j===3?[Math.min(uq,ua-1),ua]:[ua,Math.max(uq,ua+1)],vs=j<2?[Math.min(vq,va-1),va]:[va,Math.max(vq,va+1)];o.points=[[0,0],[1,0],[1,1],[0,1]].map(([x,y])=>M.add(M.mul(u,us[x]),M.mul(v,vs[y])))}
-function scaleBentHost(o,axes,factors,anchor,d=doc()){const origin=M.origin(d,o),a=M.local(d,o,anchor),vector=p=>axes.reduce((q,axis,i)=>M.add(q,M.mul(axis,M.dot(p,axis)*(factors[i]-1))),[...p]),at=p=>M.add(a,vector(M.sub(p,a))),base=at([0,0,0]),old=M.clone(o.wallPath);o.wallPath.points=old.points.map(p=>M.sub(at([...p,0]),base).slice(0,2));o.wallPath.curves=old.curves.map((b,i)=>{const p=M.sub(at([...M.arc(old.points[i],old.points[i+1],b).point(.5),0]),base).slice(0,2),x=o.wallPath.points[i],y=o.wallPath.points[i+1],v=M.sub(y,x),length=Math.hypot(...v);return clamp(M.dot(M.sub(p,M.mul(M.add(x,y),.5)),[-v[1]/length,v[0]/length])*2/length,-2.414,2.414)});o.wallPath.height=at([0,0,old.height])[2]-base[2];o.thickness*=Math.hypot(...vector([0,1,0]));for(const h of M.holes(d,o)){h.cut.origin=M.sub(at(h.cut.origin),base);for(const k of ['r','d','n'])h.cut[k]=vector(h.cut[k])}for(const t of d.objects.filter(t=>t.type==='text'&&o.group&&t.group===o.group))t.position=M.sub(M.add(origin,M.mat(o.orientation,at(M.local(d,o,M.origin(d,t))))),[0,0,M.floor(d,t)?.height||0]);o.position=M.add(o.position,M.mat(o.orientation,base));const xs=o.wallPath.points.map(p=>p[0]);o.points=[[Math.min(...xs),0],[Math.max(...xs),0],[Math.max(...xs),o.wallPath.height],[Math.min(...xs),o.wallPath.height]]}
+function scaleBentHost(o,axes,factors,anchor,d=doc()){const origin=M.origin(d,o),a=M.local(d,o,anchor),vector=p=>axes.reduce((q,axis,i)=>M.add(q,M.mul(axis,M.dot(p,axis)*(factors[i]-1))),[...p]),at=p=>M.add(a,vector(M.sub(p,a))),base=at([0,0,0]),old=M.clone(o.wallPath);o.wallPath.points=old.points.map(p=>M.sub(at([...p,0]),base).slice(0,2));o.wallPath.curves=old.curves.map((b,i)=>{const p=M.sub(at([...M.arc(old.points[i],old.points[i+1],b).point(.5),0]),base).slice(0,2),x=o.wallPath.points[i],y=o.wallPath.points[i+1],v=M.sub(y,x),length=Math.hypot(...v);return clamp(M.dot(M.sub(p,M.mul(M.add(x,y),.5)),[-v[1]/length,v[0]/length])*2/length,-2.414,2.414)});o.wallPath.height=at([0,0,old.height])[2]-base[2];o.thickness*=Math.hypot(...vector([0,1,0]));for(const h of M.holes(d,o)){h.cut.origin=M.sub(at(h.cut.origin),base);for(const k of ['r','d','n'])h.cut[k]=vector(h.cut[k])}for(const t of d.objects.filter(t=>t.type==='text'&&o.group&&t.group===o.group))t.position=M.sub(M.add(origin,M.worldVector(o,at(M.local(d,o,M.origin(d,t))))),[0,0,M.floor(d,t)?.height||0]);o.position=M.add(o.position,M.worldVector(o,base));const xs=o.wallPath.points.map(p=>p[0]);o.points=[[Math.min(...xs),0],[Math.max(...xs),0],[Math.max(...xs),o.wallPath.height],[Math.min(...xs),o.wallPath.height]]}
 function rotationFeedback(){if(drag?.kind!=='rotate')return '';const a=drag.reference,angle=drag.totalAngle||0,c=drag.ring.p,r=drag.ring.radius,at=t=>[c[0]+r*Math.cos(t),c[1]+r*Math.sin(t)],start=at(a),end=at(a+angle),color=R.contrast(doc().background),arc=Math.min(Math.abs(angle),Math.PI*2-.0001),points=Array.from({length:49},(_,i)=>at(a+Math.sign(angle)*arc*i/48)),font=pixel()*15,label=[c[0]+pixel()*12,c[1]-pixel()*12];return `<g data-rotation-feedback="true" pointer-events="none"><path d="${R.path([c,...points],true)}" fill="#3977df" opacity=".13"/><path data-original-axis="true" d="${R.path([c,start])}" stroke="${color}" stroke-width="${pixel()*2}" stroke-dasharray="${pixel()*5} ${pixel()*4}"/><path data-current-axis="true" d="${R.path([c,end])}" stroke="${color}" stroke-width="${pixel()*2.5}"/><rect x="${label[0]-pixel()*5}" y="${label[1]-font}" width="${pixel()*92}" height="${font*1.5}" rx="${pixel()*4}" fill="${doc().background}" opacity=".94"/><text data-angle-label="true" x="${label[0]}" y="${label[1]}" font-size="${font}" fill="${color}">${angle>=0?'+':''}${(angle*180/Math.PI).toFixed(1)}°</text></g>`}
 function snappedAngle(angle,e){if(e.ctrlKey||e.metaKey){drag.snapped=null;return angle}if(e.shiftKey)return Math.round(angle/(Math.PI/12))*Math.PI/12;if(!$('#rotation-snap').checked)return angle;const near=Math.round(angle/(Math.PI/2))*(Math.PI/2);if(drag.snapped!==null&&drag.snapped!==undefined&&Math.abs(angle-drag.snapped)<Math.PI/36)return drag.snapped;if(Math.abs(angle-near)<Math.PI/60){drag.snapped=near;return near}drag.snapped=null;return angle}
 $('#export-dialog').addEventListener('cancel',e=>{e.preventDefault();closeExport()});$('#stage').addEventListener('contextmenu',e=>exitCreation(e),true);

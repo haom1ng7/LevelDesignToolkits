@@ -1373,3 +1373,156 @@
 - 变更：两类图稿共用系统字体与蓝色强调。流程符号使用浅灰填充、细描边，曲线图采用分层字重、淡网格、空心事件节点和按线色绘制的渐变填充。已有工程保存的线色和字号继续生效，编辑手柄与加号只在画板显示。
 - 影响文件：src/model.js、src/model-features.js、src/geometry.js、src/render.js、src/flowchart.js、src/flowchart-tools.js、src/app.js、src/interactions.js、src/advanced-interactions.js、src/editor.html、src/endfield-shell.css、src/ui-shell.js、src/export-preview.js、src/usage-help.js、src/help/content.json、src/mcp-*.js、tools/mcp/tools.mjs、tools/build.mjs、tests/browser-flowchart.cjs、docs/使用说明.md、docs/使用说明.html、dist/index.html。
 - 验证：npm run build、npm test、npm run test:mcp 通过。node tests/browser-flowchart.cjs 在真实 Chrome 中验证工具栏拖放、四向扩展、取消、符号转换、连线、条件、多对象粘贴及端点重映射、历史恢复、窄屏创建，以及混合工程 JSON 下载、导入和刷新恢复。实际下载并查看了曲线图和流程图的 PNG，同时检查两类 SVG 的样式和编辑控件排除。node tests/browser-empty-project.cjs、node tests/browser-tool-groups.cjs、node tests/browser-endfield-workbench.cjs 通过。npm run manual 首次因系统 Python 是商店占位入口而失败，改用本机内置 Python 执行同一 tools/build-manual.py 后成功生成两份教程。浏览器验收使用本机 Chrome，未运行 Safari 或 Firefox。
+
+## 2026-12-02 · 三类图稿共用绘图工具栏并对调建模与顶点
+
+- 变更：空间图、曲线图和流程图共用左侧“工程图稿”下方的绘图工具栏。“选择”“移动”“平移”位置固定，其他工具按图稿类型显示。空间图的“建模”在“顶点”之前，顶点保留 V 快捷键。楼层区移至工具栏下方。
+- 影响文件：`src/editor.html`、`src/ui-shell.js`、`src/endfield-shell.css`、`src/help/content.json`、`docs/使用说明.md`、`docs/使用说明.html`、`dist/index.html`、`tests/browser-shared-toolbar.cjs`。
+- 验证：`npm run build` 通过。系统 `npm run manual` 找不到 Python，改用 Codex 自带 Python 执行 `-X utf8 tools/build-manual.py`，成功生成两份说明。`node tests/browser-shared-toolbar.cjs`、`node tests/browser-freehand.cjs`、`node tests/browser-flowchart.cjs`、`node tests/browser-primitives.cjs` 均通过。`npm test` 在 `verify-spatial-update.cjs` 的平面圆柱体创建断言处中止，后续项未运行。`node tests/browser-tool-groups.cjs` 的平面盒体创建断言失败，在 Chrome 中恢复原工具栏顺序后仍可复现。
+
+## 2026-12-02 · 适配窄屏和矮窗口的属性与设置面板
+
+- 变更：窗口较矮时压缩标题和分组间距。滚动属性面板时，组件属性和图稿设置页签固定在顶部，切换后从新页签顶部开始。面板较窄时将变换项标题放在三轴数值上方，增加可读宽度，手机宽度下放大数值输入的触控区域。
+- 影响文件：`src/endfield-shell.css`、`src/ui-shell.js`、`src/help/content.json`、`tests/browser-property-inspector.cjs`、`dist/index.html`、`docs/使用说明.md`、`docs/使用说明.html`。
+- 验证：`npm run build` 成功。系统 `python` 为商店占位程序，改用 Codex 自带的 Python 运行 `python -X utf8 tools/build-manual.py`，内外说明同步成功。`node tests/verify-property-inspector.cjs` 通过，`node tests/browser-property-inspector.cjs` 在 Chrome 通过，覆盖 10 种窗口尺寸的深浅主题、三轴数值宽度、窄屏录入和滚动后切换页签。`node tests/browser-ui-shell.cjs` 因现有用例访问已移除的 `data-tool="plane"` 按钮超时。未运行全量回归和实体手机验证，本次以面板专项回归与 Chrome 窗口模拟验证。
+
+## 2026-12-02 · 三类图稿始终显示完整绘图工具栏
+
+- 变更：空间图、曲线图和流程图均显示完整绘图工具栏，按钮和工具组的位置固定，当前不可用的工具呈灰色。工具组继续按需展开。
+- 影响文件：`src/editor.html`、`src/ui-shell.js`、`src/help/content.json`、`docs/使用说明.md`、`docs/使用说明.html`、`dist/index.html`、`tests/browser-shared-toolbar.cjs`。
+- 验证：`npm run build`、使用 Codex 自带 Python 运行 `-X utf8 tools/build-manual.py`、`node tests/browser-shared-toolbar.cjs`、`node tests/browser-flowchart.cjs` 和 `git diff --check` 均通过。未运行全量回归，本次改动仅涉及工具栏显示和使用说明。
+
+## 2026-12-02 · 桌面右栏随窗口宽度连续伸缩
+
+- 变更：将桌面布局下组件列表与属性面板共用的右栏从分档固定宽度改为随视口连续伸缩，限制最小和最大宽度以兼顾数值输入与画布空间。990px 及以下使用全宽的属性面板。
+- 影响文件：`src/endfield-shell.css`、`tests/browser-property-inspector.cjs`、`dist/index.html`。
+- 验证：`npm run build`、`node tests/browser-property-inspector.cjs`、`node tests/browser-sidebar-width.cjs` 均通过。Chrome 实测窗口宽度 1024、1440、1920px 时右栏约为 326、380、442px，覆盖 1250px 档位交界、窄屏面板、深浅主题和侧栏滚动。未运行全量应用回归，本次改动限于布局列宽。
+
+## 2026-12-02 · 收窄桌面右栏
+
+- 变更：减小桌面右栏整体宽度、随视口增长的幅度和最大宽度。紧凑布局下减少三轴数值框的横向内边距，给数值留出输入空间。
+- 影响文件：`src/endfield-shell.css`、`tests/browser-property-inspector.cjs`、`dist/index.html`。
+- 验证：`npm run build`、`node tests/browser-property-inspector.cjs`、`node tests/browser-sidebar-width.cjs` 均通过。Chrome 实测窗口宽度 1024、1440、1920px 时，右栏约为 294、321、353px。未运行全量应用回归，本次改动限于布局和输入框内边距。
+
+## 2026-12-02 · 组件栏移至右上角，楼层栏始终显示
+
+- 变更：组件筛选、列表及编组操作移至右侧「属性与设置」上方，两块区域各自滚动。窄屏从底部「属性与设置」打开组件栏。左侧楼层栏在空工程、空间图、曲线图和流程图中均保留，只有空间图启用新增楼层、楼层列表及参考层开关。同步更新内置帮助和外部使用说明。
+- 影响文件：`src/editor.html`、`src/editor.css`、`src/endfield-shell.css`、`src/ui-shell.js`、`src/app.js`、`src/floor-list.js`、`src/help/content.json`、`docs/使用说明.md`、`docs/使用说明.html`、`dist/index.html`、`tests/browser-component-list.cjs`、`tests/browser-sidebar-width.cjs`、`tests/browser-shared-toolbar.cjs`。
+- 验证：`npm run build` 通过。`npm run manual` 遇到系统 Python 商店占位程序，改用 Codex 自带的 Python 执行 `tools/build-manual.py` 后生成两份说明。`node tests/verify-component-list.cjs`、`node tests/verify-floor-list.cjs`、`node tests/verify-property-inspector.cjs` 通过。Chrome 回归 `node tests/browser-component-list.cjs`、`node tests/browser-property-inspector.cjs`、`node tests/browser-sidebar-width.cjs`、`node tests/browser-shared-toolbar.cjs` 通过。首次并行执行 `npm test` 时双击改名断言失败，单独重跑通过该断言，随后在 `tests/verify-world-move.cjs` 中因旧 `plane` 工具按钮已移除而中断，其余用例未随整套命令执行。
+
+## 2026-12-02 · 进一步收窄桌面右栏
+
+- 变更：进一步缩小桌面右栏及其最大宽度，保留随窗口连续伸缩。窄栏中将 X、Y、Z 标记移到各输入框上方，保留三轴并排及数值宽度。
+- 影响文件：`src/endfield-shell.css`、`tests/browser-property-inspector.cjs`、`dist/index.html`。
+- 验证：`npm run build`、`node tests/browser-property-inspector.cjs`、`node tests/browser-sidebar-width.cjs` 均通过。Chrome 实测窗口宽度 1024、1440、1920px 时，属性面板约为 248、269、293px。另检查了右栏内部横向溢出、三轴输入和滚动。未运行全量应用回归，本次改动限于侧栏布局。
+
+## 2026-12-02 · 取消属性与设置标签吸顶
+
+- 变更：「组件属性」和「图稿设置」留在属性面板标题下方，滚动属性内容时与内容一起移出视野。切换标签后，从新内容顶部开始显示。
+- 影响文件：`src/endfield-shell.css`、`src/help/content.json`、`tests/browser-property-inspector.cjs`、`dist/index.html`、`docs/使用说明.md`、`docs/使用说明.html`。
+- 验证：`npm run build` 通过。使用 Codex 自带的 Python 执行 `tools/build-manual.py`，两份外部说明同步生成。`node tests/browser-property-inspector.cjs` 通过，覆盖 30 种窗口尺寸和主题组合中的标签滚动及切换。`git diff --check` 通过。本次仅调整标签的显示样式，未运行整套 `npm test`。
+
+## 2026-12-02 · 微调右栏宽度并恢复三轴标签横排
+
+- 变更：继续小幅收窄桌面右栏。X、Y、Z 色标恢复在各数值框左侧，以相同宽度垂直居中。窄栏收紧变换行内边距与三轴间距，保留三轴并排及数值输入空间。
+- 影响文件：`src/endfield-shell.css`、`tests/browser-property-inspector.cjs`、`dist/index.html`。
+- 验证：`npm run build`、`node tests/browser-property-inspector.cjs`、`node tests/browser-sidebar-width.cjs` 均通过。Chrome 实测窗口宽度 1024、1440、1920px 时，属性面板约为 242、256、273px。复核了 30 组尺寸和主题下的三轴对齐与输入宽度，并查看了 1440px 浅色截图。未运行全量应用回归，本次改动限于侧栏布局。
+
+## 2026-12-02 · 更新空间视图的英文标签
+
+- 变更：画布标题区的平面图英文标签改为 LAYOUT，立体图英文标签改为 BLOCKOUT。
+- 影响文件：`src/ui-shell.js`、`tests/browser-ark-ui.cjs`、`dist/index.html`。
+- 验证：`npm run build` 通过。使用 Playwright 在 Chrome 中打开离线网页，切换平面图、立面图、立体图并返回平面图，英文标签和按钮选中状态均通过。运行 `node tests/browser-ark-ui.cjs` 时，三个视图的标签断言通过，随后工具栏按钮数量断言失败（预期 9，实际 12）。未运行整套 `npm test`，本次仅调整显示文案。
+
+## 2026-12-02 · 修复组件栏改名后输入框残留
+
+- 变更：组件栏双击改名后，回车、Esc、Tab 或点击外部都会恢复列表行。提交原名、规范化后仍为原名、留空和取消均不新增撤销记录；提交新名称保留一次撤销。组件列表和楼层列表重建时清理对应的行内改名状态。
+- 影响文件：`src/advanced-interactions.js`、`src/app.js`、`src/floor-list.js`、`tests/browser-component-names.cjs`、`dist/index.html`。
+- 验证：新增 Chrome 断言在修复前复现 Esc 后输入框残留。修复后 `npm run build`、`node tests/browser-component-names.cjs` 和 `node --test tests/verify-component-names.cjs tests/verify-component-list.cjs tests/verify-floor-list.cjs` 均通过。全量 `npm test` 通过改名及列表相关用例，随后因 Blockout Actor 映射数量断言失败（预期 15，实际 7）；其后原定执行的几何缓存回归已单独通过（`node --test tests/verify-geometry-cache.cjs`）。
+
+## 2026-12-02 · 移除楼层栏提示小字
+
+- 变更：删除空工程、曲线图和流程图的楼层栏提示小字。楼层栏继续显示，控件在空间图中启用。
+- 影响文件：`src/floor-list.js`。
+- 验证：`node --check src/floor-list.js` 和 `git diff --check -- src/floor-list.js` 通过。两次 `npm run build` 均因构建清单引用的 `src/blockout-shapes.js` 缺失而中断。离线网页未重建，依赖新版构建的浏览器验证未运行。
+
+## 2026-12-02 · 曲线图更名为节奏图，移除首页图卡说明
+
+- 变更：新建入口、默认图稿名、视图栏、帮助与示例显示名统一使用“节奏图”。沿用原工程类型和示例下载路径，载入旧工程时保留用户命名。首页空间图、节奏图、流程图三张卡片移除标题下的说明小字。
+- 影响文件：src/editor.html、src/endfield-shell.css、src/app.js、src/model.js、src/mcp-operations.js、src/help/content.json、README.md、docs/、data/曲线图示例.json、tools/make-qa.mjs、tools/package-release.py、tests/browser-toolbar.cjs、dist/index.html。
+- 验证：两次 npm run build 均通过。npm run manual 遇到系统 Python 商店占位程序，改用随附 Python 执行 tools/build-manual.py，生成两份教程。node tests/verify-events.cjs 通过。Chrome 专项检查通过，覆盖两种新建入口、默认与自定义名称、旧工程图稿切换，以及 1440px 和 390px 首页的三张卡片。初次旧工程检查停在示例的首张空间图，改为从图稿列表选中目标后通过。未运行全量回归，本次仅调整命名与首页文案。
+
+## 2026-12-02 · 重构编辑器启动页与工作台界面
+
+- 变更：启动页提供空间图、节奏图和流程图三个图解入口，宽屏并列展示空间轴测图与两张小图，手机竖屏改为纵向排列。工具、视图切换、属性、帮助和导出使用统一的深浅色、切角、焦点与选中状态。帮助正文限制行宽，手机新建弹窗按行选择图稿，属性空状态提示下一步操作。
+- 影响文件：`src/editor.html`、`src/editor.css`、`src/endfield-shell.css`、`src/app.js`、`docs/UI设计说明.md`、`tests/browser-ark-ui.cjs`、`dist/index.html`。浏览器回归按现有四组三轴字段和手机组件列表所在面板执行。
+- 验证：最终 `npm run build`、全量 `npm test`、`node tests/browser-ark-ui.cjs`、`node tests/browser-ui-shell.cjs`、`node tests/browser-endfield-workbench.cjs`、`node tests/browser-shared-toolbar.cjs` 均通过。Chrome 检查覆盖深浅主题、桌面与手机、键盘与减少动效、实际绘制和撤销、PNG/SVG 下载；另用 Playwright 核对五种窗口尺寸的图解边界、加宽切角后的文字宽度和手机新建流程图。截图位于 `qa/endfield-ui/`。首次复建遇到并行建模模块缺件，早期产物的基本形体回归曾失败；模块就绪后重新构建并通过上述检查。未运行 Safari、Firefox 和手机真机测试，本次移动端使用 Chrome 触屏模拟。
+
+## 2026-12-02 · 合并建模工具并分离几何尺寸与变换缩放
+
+- 变更：原平面、建筑和立体入口合并为「建模」。P 创建盒体，C 创建圆柱体。两个视图共用同一种对象，按底面放置的盒体、圆柱和锥体初始高度为 100 cm。对照本机 Blockout Tools 1.52 的 15 个建模 Actor 接入对应工具和主要几何参数。圆柱和锥体以半径、高度建模，球体支持半球。门洞以 X 墙厚、Y 总宽、Z 总高以及侧框、上框厚度计算净开口。直梯、手动直梯和弧形楼梯分别支持其梯段、踏步间距、总高度和转角等参数。
+- 变更：属性编辑器分为变换、几何和外观。显式缩放工具或倍率输入改变 Scale，R 和视图边角修改局部几何；旋转、非单位和负缩放下按实际局部轴计算尺寸和固定角点。按参数重新生成网格，保持单次操作撤销、JSON 往返、宿主开洞和导出。可准确还原的旧基本体网格迁移为参数，已有自由网格保留。盒体或圆柱首次进行开洞、切割时沿用原生轮廓编辑模型。
+- 影响文件：src/model.js、src/geometry*.js、src/primitive-*.js、src/blockout-shapes.js、src/blockout-building-shapes.js、src/set-geometry.js、src/world-transform.js、src/interactions.js、src/grid-snapping.js、src/property-inspector.js、建模菜单及其交互源码、tools/build.mjs、tests/ 建模与变换回归、src/help/content.json、docs/使用说明、dist/index.html。
+- 验证：npm run build、npm test 通过；使用随附 Python 执行 tools/build-manual.py 生成 8 节教程。node tests/browser-tool-groups.cjs、node tests/browser-primitives.cjs、node tests/browser-ellipse-placement.cjs、node tests/browser-orthographic-size.cjs、node tests/browser-solid-transform.cjs、node tests/browser-property-inspector.cjs 通过。覆盖桌面/窄屏/触屏菜单、实际拖拽、属性编辑、三视图和撤销，以及 PNG/SVG/OBJ/FBX 实际下载。新增回归检查镜像与倾斜下固定角点、半径与倍率独立、15 个 Actor 映射、门洞和弧形楼梯数值、旧工程迁移。UE 编辑器内实例化和往返导入未运行，本次交付为 LDTK 的离线建模与编辑功能。
+
+## 2026-12-02 · 移除属性与设置标题下方的横线
+
+- 变更：属性与设置标题和下方标签页之间仅以留白分隔，组件选中时也沿用相同样式。
+- 影响文件：`src/editor.css`、`src/endfield-shell.css`、`docs/UI设计说明.md`、`dist/index.html`。
+- 验证：`npm run build` 通过。Playwright 在 Chrome 中检查桌面和手机宽度、深浅主题及两个属性标签页共八种组合，标题底边均为 0px。修改文件通过 `git diff --check`。未运行全量 `npm test`，本次只调整标题样式。
+
+## 2026-12-02 · 按用途重排建模菜单
+
+- 变更：在同一个建模菜单中，将 20 个工具依次排为基本形体、建筑构件、斜坡与转角、楼梯与爬梯、自定义轮廓。盒体和圆柱体排在开头，门窗相邻，各类楼梯集中显示。方向键和 Home/End 遵循显示顺序，焦点超出菜单可见区时自动滚动。
+- 影响文件：src/editor.html、src/endfield-shell.css、src/ui-shell.js、tests/browser-tool-groups.cjs、dist/index.html。
+- 验证：npm run build、node tests/browser-tool-groups.cjs、node tests/browser-primitives.cjs 均通过。Chrome 检查了 28 种菜单布局组合、鼠标/键盘/触屏选择、形体放置和导出。npm test 全量模型回归未运行，本次只调整菜单排列与焦点滚动。
+
+## 2026-12-02 · 固定侧栏标题、独立楼层设置与可调分栏
+
+- 变更：左栏只有楼层列表滚动，工程、工具、楼层标题及参考开关保持原位。右侧组件列表与属性内容各自滚动，组件标题、属性标题和标签固定。上下栏默认按组件栏占 40% 分配高度，切换内容时分割线保持原位；可上下拖动，也可聚焦后用方向键微调，浏览器记住比例。
+- 变更：收紧“属性与设置”下方间距。所有图稿及空工程均按“组件属性 / 楼层设置 / 图稿设置”排列，楼层设置在空间图中可用，集中管理当前楼层的名称、基准高度、默认颜色和新增、复制、删除操作。属性标签与三视图按钮共用滑块过渡，减少动态效果时直接切换。
+- 影响文件：src/editor.html、src/editor.css、src/endfield-shell.css、src/app.js、src/ui-shell.js、src/floor-list.js、src/component-list.js、src/help/content.json，相关 tests/browser-*.cjs、docs/使用说明.md、docs/使用说明.html、dist/index.html。
+- 验证：npm run build、npm test 通过。Chrome 回归 node tests/browser-sidebar-width.cjs、node tests/browser-floor-list.cjs、node tests/browser-component-list.cjs、node tests/browser-property-inspector.cjs、node tests/browser-floor-colors.cjs、node tests/browser-shared-toolbar.cjs 通过；覆盖滑块对齐、固定标题、分割线拖动/键盘调整及刷新恢复、三标签在各图稿的可用状态、楼层编辑、长列表排序和窄屏布局。npm run manual 的系统 Python 入口不可用，改用随附 Python 执行 tools/build-manual.py，已生成两份外部教程。发布归档未运行，本次交付本地离线网页。
+
+## 2026-12-02 · 禁用立体图画布的右键菜单
+
+- 变更：立体图画布右键单击时屏蔽浏览器菜单和编辑菜单。保留右键拖动转头、配合方向键漫游、滚轮调速和右键取消创建；平面图、立面图与组件列表沿用原有菜单。同步内置帮助和外部使用说明。
+- 影响文件：`src/app.js`、`src/camera-navigation.js`、`src/help/content.json`、`tests/verify-camera-navigation.cjs`、`tests/browser-camera-navigation.cjs`、`dist/index.html`、`docs/使用说明.md`、`docs/使用说明.html`。
+- 验证：`npm run build` 通过；`npm run manual` 的系统 Python 为商店占位入口，改用随附 Python 执行 `python -X utf8 tools/build-manual.py` 成功。`node tests/verify-camera-navigation.cjs`、`node tests/browser-camera-navigation.cjs`（真实 Chrome）及 `node tests/verify-primitives.cjs` 均通过，覆盖右键松开前后触发菜单事件、相机操作、其他空间视图的菜单与取消创建。`npm test` 通过前四组后停在 `tests/verify-v10.cjs:22` 的组件重命名输入框断言，其后未单独执行的套件未运行。
+
+## 2026-12-02 · 深色编辑器采用冷炭灰配色
+
+- 变更：深色命令栏、侧栏、工具栏和输入区域按明度分层，视图及属性标签的选中滑块采用石板灰配浅色文字，帮助和预览栏的辅助文字与悬停底色同步调整。系统深色与手动切换使用同一组颜色。
+- 影响文件：`src/endfield-shell.css`、`src/editor.css`、`dist/index.html`。
+- 验证：`npm run build`、`node tests/browser-ark-ui.cjs` 通过，覆盖 14 组窗口和主题组合、文字对比度与键盘焦点。另用 Chrome / Playwright 核对系统深色、手动浅色和手动深色下命令栏、侧栏、工具栏、输入框、标签滑块和文字的计算颜色，截图位于 `qa/endfield-ui/charcoal-workbench.png`。未运行全量 `npm test`，本次仅调整界面配色。
+
+## 2026-12-02 · 空间白模默认使用中性灰和纯黑细边
+
+- 变更：新建空间图的初始平面、普通新增楼层及空间实体统一使用中性灰 #B0B0B0；新建实体的边线为纯黑 #000000，宽度为 1。界面和 MCP 新增空楼层时立即提供默认填充色。手动设置楼层颜色后，后续新建实体使用该填充色；复制楼层继承源楼层设置，加载旧工程保留已保存的外观。
+- 影响文件：src/model.js、src/creation-colors.js、src/app.js、src/mcp-operations.js、src/help/content.json、tests/verify-v9.cjs、tests/browser-floor-colors.cjs、dist/index.html、docs/使用说明.md、docs/使用说明.html。
+- 验证：npm run build、最终构建的 npm test、npm run test:mcp 和 node tests/browser-floor-colors.cjs 均通过。模型回归检查 30 层默认配色和旧工程自定义边线，Chrome 实测六种绘图工具、楼层改色、撤销和重载。首次全量回归的双击改名时序断言未通过，最终完整重跑通过。使用随附 Python 执行 tools/build-manual.py 已同步两份教程。发布归档未运行，本次交付本地网页。
+
+
+## 2026-12-02 · 按 UE 参考截图统一日夜主题中的深色区域
+
+- 变更：从用户提供的 UE 截图采样中性灰。夜间底面、面板、工具按钮和输入框分别使用 #1A1A1A、#242424、#383838 和 #0F0F0F。日间顶栏、空间图入口、画布底栏、帮助手册标题和导出预览栏统一使用 #242424，选中标签使用 #383838。
+- 影响文件：`src/endfield-shell.css`、`dist/index.html`。
+- 验证：`npm run build`、`node tests/browser-ark-ui.cjs` 通过。另用 Chrome / Playwright 比对系统深色与手动切换日夜主题时的实际背景色，覆盖顶栏、启动入口、工具区、属性输入框、标签滑块、帮助和导出。双主题截图位于 `qa/endfield-ui/ue-reference-light.png` 和 `qa/endfield-ui/ue-reference-dark.png`。未运行全量 `npm test`，本次仅调整样式配色。
+
+## 2026-12-02 · 修复窄侧栏的工程图稿标题换行
+
+- 变更：紧凑布局下，英文标签与中文标题可以分行排列，「工程图稿」四字保持在同一行，右侧继续显示图稿数和新增按钮。
+- 影响文件：`src/endfield-shell.css`、`tests/browser-sidebar-width.cjs`、`dist/index.html`。
+- 验证：`npm run build` 通过。独立运行 Chrome / Playwright 对照检查，在 1024×768 恢复旧样式时中文占四行，修复后在 1024×768、991×600、1440×900、1440×1000、320×568、844×390 均为一行，与右侧操作区无重叠。`node tests/browser-sidebar-width.cjs` 在第 59 行等待 End 键将列表滚至底部时超时，综合回归未通过。未运行全量模型回归，本次仅调整标题样式。
+
+## 2026-12-02 · 属性面板的数值均可横向拖动
+
+- 变更：组件几何、外观、流程图、曲线、楼层及图稿设置中的数字可拖动标签或未聚焦的输入框调节。数量和网格精度保持整数，小范围参数降低拖动速度。支持 Shift 精调、多选保留差值、松开一次撤销和 Esc 取消。圆柱、锥体和球体的网格精度支持输入或拖动 1–4。
+- 影响文件：`src/property-inspector.js`、`src/app.js`、`src/editor.css`、`src/help/content.json`、`tests/browser-property-scrub.cjs`、`dist/index.html` 和 `docs/使用说明.*`。
+- 验证：`npm run build`、`npm test`、`python -X utf8 tools/build-manual.py` 通过；Chrome 的 `browser-property-scrub.cjs`、`browser-number-entry.cjs`、`browser-property-inspector.cjs`、`browser-primitives.cjs` 通过。额外的 `browser-property-clipboard.cjs` 首次加载未找到编辑器，重跑通过复制、粘贴和精调操作后，在 XYZ 悬停行要求 8px 内边距的断言处失败。单独在 Chrome 中移除本次新增样式前后测得相同边距（左侧 0px，右侧约 0.016px）。
+
+## 2026-12-02 · 产品版本更新为 v1.3
+
+- 变更：网页标题、页首版本标识及新工程默认保存文件名更新为 v1.3，npm 包版本更新为 1.3.0。
+- 影响文件：`package.json`、`package-lock.json`、`src/editor.html`、`src/project-saving.js`、`dist/index.html`、界面设计说明、项目上下文和浏览器版本断言。
+- 验证：`npm run build` 通过；Node/jsdom 核对离线网页标题、版本标识、建议文件名及包和锁文件版本通过；`node tests/browser-project-saving.cjs` 通过。完整 `npm test` 未运行，本次仅调整产品版本标识与默认文件名。

@@ -49,6 +49,19 @@ try{
   fresh(mode,true);o=add(mode==='plan'?'plane':'wall',{points:[[0,0],[200,0],[200,120],[0,120]]});id=o.id;select(id);move(corner(),projected([63,0,0],o),{ctrlKey});const e=extent(object(id));near(e[0],ctrlKey?263:300);near(e[mode==='plan'?1:2],120,'grid leaves unedited dimension alone');
  }
  fresh('plan',true);o=add('plane',{points:[[0,0],[200,0],[200,120],[0,120]]});id=o.id;select(id);move(corner(),[80,0],{shiftKey:true});near(extent(object(id))[0],300,'Shift grid rounds width');near(extent(object(id))[1],180,'Shift grid keeps ratio');
+ // A mirrored, tilted parametric box measures size in its own units.
+ fresh('plan');{
+  const box=M.createPrimitive(A.document,'cube',[430,300,14],[180,90,10]);
+  box.orientation=M.product(M.axisRotation([0,0,1],.42),M.axisRotation([1,0,0],.32));
+  box.scale=[-2,1.5,.6];A.document.objects.push(box);select(box.id);
+  const fixed=M.world(A.document,box,[0,0,5]),before=state(),beforeCount=A.undoCount;
+  const delta=M.worldVector(box,[24,16,0]);move(corner(2),[delta[0],delta[1]]);
+  const after=object(box.id);
+  after.geometry.size.forEach((v,i)=>near(v,[204,106,10][i]));
+  assert.deepEqual(Array.from(after.scale),[-2,1.5,.6]);
+  M.world(A.document,after,[0,0,5]).forEach((v,i)=>near(v,fixed[i],'signed scaled fixed corner'));
+  assert.equal(A.undoCount,beforeCount+1);A.command('undo');assert.equal(state(),before);A.command('redo');
+ }
  // Component snapping follows a horizontal corner drag without changing height.
  fresh();o=add('plane',{points:[[0,0],[200,0],[200,120],[0,120]]});id=o.id;add('plane',{position:[700,350,30],points:[[0,0],[80,0],[80,300],[0,300]]});d.querySelector('#move-snap').checked=true;select(id);assert(move(corner(),[95,0])>0);near(extent(object(id))[0],300);near(extent(object(id))[1],120,'component snap leaves height fixed');
  // Circular arcs still use a common radial factor.

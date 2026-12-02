@@ -1,6 +1,6 @@
 <!doctype html>
-<!-- Endfield / maximal: original field workbench; see docs/UI设计说明.md. -->
-<html lang="zh-CN" data-ark-theme="endfield" data-ark-depth="maximal">
+<!-- 亮黄 / 中性纸面 / 紧切角 / 局部斜纹 / 紧凑 / 短动效。 -->
+<html lang="zh-CN" data-ark-theme="endfield" data-ark-depth="maximal" data-ef-variant="drafting">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src &#39;unsafe-inline&#39;; style-src &#39;unsafe-inline&#39;; font-src data:; img-src data: blob:; connect-src &#39;none&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">
@@ -9,7 +9,7 @@
 <!--PROJECT_LICENSE-->
 <!--UI_FONT_LICENSE-->
 <!--THREE_LICENSE-->
-<title>关卡设计工具箱 v1.2</title>
+<title>关卡设计工具箱 v1.3</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2036%2036%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23fffa00%22%20stroke-width%3D%221.5%22%20d%3D%22m18%203%2014%208-14%208L4%2011%2018%203Z%20M4%2018l14%208%2014-8%20M4%2025l14%208%2014-8%20M18%2019v14%22%2F%3E%3C%2Fsvg%3E">
 <script>try{const t=localStorage.getItem('level-toolkits-ui-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
 <style>/*EDITOR_CSS*/</style>
@@ -19,7 +19,7 @@
 <header class="command-bar">
   <div class="brand">
     <svg class="brand-icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m18 3 14 8-14 8L4 11 18 3Z M4 18l14 8 14-8 M4 25l14 8 14-8 M18 19v14"/></svg>
-    <div><small>LEVEL DESIGN TOOLKITS</small><b>关卡设计工具箱<span class="version">v1.2</span></b></div>
+    <div><small>LEVEL DESIGN TOOLKITS</small><b>关卡设计工具箱<span class="version">v1.3</span></b></div>
   </div>
   <div class="header-divider"></div>
   <div class="history" role="group" aria-label="编辑历史"><button data-action="undo" aria-label="撤销" title="恢复到上一步编辑前的状态"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5-5 5 5 5M3 10h11a6 6 0 0 1 6 6v3"/></svg></button><button data-action="redo" aria-label="重做" title="恢复最近撤销的编辑结果"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 5 5-5 5m5-5H10a6 6 0 0 0-6 6v3"/></svg></button></div>
@@ -33,41 +33,55 @@
   <select id="document-select" aria-label="当前图稿"></select>
   <div class="sub-actions"><button data-action="duplicate-document">复制</button><button data-action="delete-document" class="danger">删除</button></div>
   </section>
-  <div id="floor-panel" hidden><div class="section-heading"><h2 class="ui-pair"><span class="ui-eyebrow">FLOORS</span><span>楼层</span></h2><button data-action="add-floor" title="为空间图添加楼层" aria-label="新增楼层">＋</button></div><div id="floors"></div><label class="check"><input id="ghost" type="checkbox" checked>显示其他楼层参考</label></div>
   <div class="section-heading tool-heading"><h2 class="ui-pair"><span class="ui-eyebrow">TOOLS</span><span>绘图工具</span></h2></div>
   <div class="tool-grid" role="toolbar" aria-label="绘图工具">
     <button data-tool="select"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 14 9-7 1-3 7Z"/></svg>选择</button>
     <button data-tool="move"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4m12-8 4 4-4 4"/></svg>移动<kbd>W</kbd></button>
+    <button data-tool="pan"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V5a2 2 0 0 1 4 0v7-9a2 2 0 0 1 4 0v9-6a2 2 0 0 1 4 0v9c0 4-2 7-6 7h-1c-3 0-5-1-7-4l-3-5a2 2 0 0 1 3-2l2 2"/></svg>平移<kbd>H</kbd></button>
     <button data-tool="rotate"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8a8 8 0 1 1-1 7M4 3v6h6"/></svg>旋转<kbd>E</kbd></button>
     <button data-tool="size"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H3v6m0-6 7 7m5 11h6v-6m0 6-7-7M15 3h6v6M3 15v6h6"/></svg>大小<kbd>R</kbd></button>
+    <button data-tool="scale" title="立体图中拖动轴柄调整缩放倍率"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v7h7M4 20 19 5m-6 0h6v6"/></svg>缩放</button>
+    <div class="tool-group">
+      <button id="tool-modeling" data-tool-group="modeling" aria-haspopup="menu" aria-expanded="false" aria-controls="tool-modeling-menu"><svg class="ui-icon group-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10 9-5M12 12 3 7m9 5v10"/></svg>建模<span class="tool-group-arrow" aria-hidden="true">›</span></button>
+      <div class="tool-menu" id="tool-modeling-menu" role="menu" aria-labelledby="tool-modeling" popover="manual" hidden>
+        <div class="modeling-section" role="group" aria-labelledby="modeling-cube">
+          <div class="modeling-label" id="modeling-cube">基本形体</div>
+          <button data-tool="cube" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10 9-5M12 12 3 7m9 5v10"/></svg>盒体<kbd>P</kbd></button>
+          <button data-tool="cylinder" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 19a9 3 0 0 1 18 0"/></svg>圆柱体<kbd>C</kbd></button>
+          <button data-tool="sphere" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12a10 4 0 0 0 20 0M2 12a10 4 0 0 1 20 0"/></svg>球体</button>
+          <button data-tool="skewbox" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 7 5h14l-4 13Z"/></svg>偏斜盒体</button>
+          <button data-tool="tube" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a9 4 0 0 0 18 0a9 4 0 0 0-18 0m4 0a5 2 0 1 1 10 0a5 2 0 1 1-10 0M3 6v11a9 4 0 0 0 18 0V6"/></svg>圆管</button>
+          <button data-tool="cone" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 18 9-16 9 16"/><ellipse cx="12" cy="18" rx="9" ry="4"/></svg>锥体</button>
+        </div>
+        <div class="modeling-section" role="group" aria-labelledby="modeling-wall">
+          <div class="modeling-label" id="modeling-wall">建筑构件</div>
+          <button data-tool="wall" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6 21 3v15L3 21Zm6-1v15m6-16v15M3 13l18-3"/></svg>墙壁</button>
+          <button data-tool="doorway" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V3h18v18h-5V9H8v12Z"/></svg>门洞</button>
+          <button data-tool="window" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3Zm4 4h10v10H7Z"/></svg>窗洞</button>
+          <button data-tool="railing" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M5 5v16m7-16v16m7-16v16"/></svg>栏杆</button>
+        </div>
+        <div class="modeling-section" role="group" aria-labelledby="modeling-ramp">
+          <div class="modeling-label" id="modeling-ramp">斜坡与转角</div>
+          <button data-tool="ramp" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 21 4v16Z"/></svg>斜坡</button>
+          <button data-tool="cornerRamp" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 12 3l9 17ZM12 3v11l9 6"/></svg>转角斜坡</button>
+          <button data-tool="curvedCorner" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V3h5a13 13 0 0 0 13 13v5Z"/></svg>圆弧转角</button>
+        </div>
+        <div class="modeling-section" role="group" aria-labelledby="modeling-stairs">
+          <div class="modeling-label" id="modeling-stairs">楼梯与爬梯</div>
+          <button data-tool="stairs" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21h5v-6h5V9h5V3h5M2 21h20V3"/></svg>楼梯</button>
+          <button data-tool="manualStairs" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20h5v-5h5v-5h5V5h5M2 22h20"/></svg>手动直梯</button>
+          <button data-tool="curvedStairs" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20a17 17 0 0 1 17-17v6A11 11 0 0 0 9 20Zm1-6 6 2m-2-9 5 5m1-8 2 6"/></svg>弧形楼梯</button>
+          <button data-tool="spiral" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20m0-18c12 0 12 8 0 8s-12 8 0 8M6 6l12 4M6 14l12 4"/></svg>旋转楼梯</button>
+          <button data-tool="ladder" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v20M18 2v20M6 5h12M6 10h12M6 15h12M6 20h12"/></svg>爬梯</button>
+        </div>
+        <div class="modeling-section" role="group" aria-labelledby="modeling-polygon">
+          <div class="modeling-label" id="modeling-polygon">自定义轮廓</div>
+          <button data-tool="polygon" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 12-2 5 11-9 7-9-8Z"/></svg>多边形</button>
+          <button data-tool="freehand" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6c3-5 6 2 10-2s9 5 5 8 0 8-6 8-4-5-9-4S1 9 5 6Z"/></svg>自由图形</button>
+        </div>
+      </div>
+    </div>
     <button data-tool="vertex"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 3-4 11L5 15Zm-5-2h5v5H3Zm14 2h5v5h-5Zm-4 12h5v5h-5ZM2 13h5v5H2Z"/></svg>顶点<kbd>V</kbd></button>
-    <div class="tool-group">
-      <button id="tool-shapes" data-tool-group="shapes" aria-haspopup="menu" aria-expanded="false" aria-controls="tool-shapes-menu"><svg class="ui-icon group-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h13v13H3Z"/><circle cx="16" cy="16" r="6"/></svg>平面<span class="tool-group-arrow" aria-hidden="true">›</span></button>
-      <div id="tool-shapes-menu" class="tool-menu" role="menu" aria-labelledby="tool-shapes" popover="manual" hidden>
-        <button data-tool="plane" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3Z"/></svg>矩形<kbd>P</kbd></button>
-        <button data-tool="ellipse" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>圆形<kbd>C</kbd></button>
-        <button data-tool="polygon" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 12-2 5 11-9 7-9-8Z"/></svg>多边形</button>
-        <button data-tool="freehand" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6c3-5 6 2 10-2s9 5 5 8 0 8-6 8-4-5-9-4S1 9 5 6Z"/></svg>自由图形</button>
-      </div>
-    </div>
-    <div class="tool-group">
-      <button id="tool-buildings" data-tool-group="buildings" aria-haspopup="menu" aria-expanded="false" aria-controls="tool-buildings-menu"><svg class="ui-icon group-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12ZM9 21v-8h6v8M7 9h2m6 0h2"/></svg>建筑<span class="tool-group-arrow" aria-hidden="true">›</span></button>
-      <div id="tool-buildings-menu" class="tool-menu" role="menu" aria-labelledby="tool-buildings" popover="manual" hidden>
-        <button data-tool="wall" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6 21 3v15L3 21Zm6-1v15m6-16v15M3 13l18-3"/></svg>墙壁</button>
-        <button data-tool="stairs" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21h5v-6h5V9h5V3h5M2 21h20V3"/></svg>楼梯</button>
-        <button data-tool="ladder" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v20M18 2v20M6 5h12M6 10h12M6 15h12M6 20h12"/></svg>爬梯</button>
-        <button data-tool="spiral" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20m0-18c12 0 12 8 0 8s-12 8 0 8M6 6l12 4M6 14l12 4"/></svg>旋转楼梯</button>
-      </div>
-    </div>
-    <div class="tool-group">
-      <button id="tool-primitives" data-tool-group="primitives" aria-haspopup="menu" aria-expanded="false" aria-controls="tool-primitives-menu"><svg class="ui-icon group-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10 9-5M12 12 3 7m9 5v10"/></svg>立体<span class="tool-group-arrow" aria-hidden="true">›</span></button>
-      <div class="tool-menu" id="tool-primitives-menu" role="menu" aria-labelledby="tool-primitives" popover="manual" hidden>
-        <button data-tool="cube" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10 9-5M12 12 3 7m9 5v10"/></svg>立方体</button>
-        <button data-tool="cone" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 18 9-16 9 16"/><ellipse cx="12" cy="18" rx="9" ry="4"/></svg>锥体</button>
-        <button data-tool="cylinder" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 19a9 3 0 0 1 18 0"/></svg>圆柱体</button>
-        <button data-tool="sphere" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12a10 4 0 0 0 20 0M2 12a10 4 0 0 1 20 0"/></svg>球体</button>
-      </div>
-    </div>
     <button data-tool="cut"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><path d="m7 7 14 14M7 17 21 3"/></svg>切割<kbd>O</kbd></button>
     <div class="tool-group">
       <button id="tool-sets" data-tool-group="sets" aria-haspopup="menu" aria-expanded="false" aria-controls="tool-sets-menu"><svg class="ui-icon group-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="7"/><circle cx="15" cy="12" r="7"/></svg>数学<span class="tool-group-arrow" aria-hidden="true">›</span></button>
@@ -94,11 +108,8 @@
         <button data-tool="flowArrow" role="menuitemradio" aria-checked="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 20 5M12 5h8v8"/></svg>箭头</button>
       </div>
     </div>
-    <button data-tool="pan"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V5a2 2 0 0 1 4 0v7-9a2 2 0 0 1 4 0v9-6a2 2 0 0 1 4 0v9c0 4-2 7-6 7h-1c-3 0-5-1-7-4l-3-5a2 2 0 0 1 3-2l2 2"/></svg>平移<kbd>H</kbd></button>
   </div>
-  <div class="section-heading component-heading"><h2 class="ui-pair"><span class="ui-eyebrow">COMPONENTS</span><span>组件</span></h2><select id="layer-filter" aria-label="筛选组件"><option value="all">全部</option><option value="plane">平面</option><option value="wall">墙壁</option><option value="solid">立体 / 集合实体</option><option value="stairs">楼梯</option><option value="ladder">爬梯</option><option value="spiral">旋转楼梯</option><option value="text">文字</option><option value="marker">标记</option><option value="route">路线</option><option value="flowNode">流程符号</option><option value="flowArrow">流程箭头</option></select></div>
-  <div id="layers"></div>
-  <div class="selection-actions"><button data-action="group">编组</button><button data-action="ungroup">解组</button></div>
+  <div id="floor-panel"><div class="section-heading"><h2 class="ui-pair"><span class="ui-eyebrow">FLOORS</span><span>楼层</span></h2><button data-action="add-floor" title="为空间图添加楼层" aria-label="新增楼层" disabled>＋</button></div><div id="floors" class="sidebar-content" aria-label="楼层列表"></div><label class="check"><input id="ghost" type="checkbox" checked disabled>显示其他楼层参考</label></div>
 </aside>
 <main id="workspace-canvas" tabindex="-1" aria-label="图稿编辑区">
   <div class="canvas-heading"><span class="view-index" id="shell-view-index" aria-hidden="true">00</span><div class="header-title"><span class="ui-eyebrow" id="shell-mode-label">START</span><h1 id="doc-title">新建图稿</h1></div><div class="workspace-readout"><span id="workspace-count">0</span><small id="workspace-count-label">张图稿</small></div></div>
@@ -113,11 +124,36 @@
     <svg id="canvas" xmlns="http://www.w3.org/2000/svg" tabindex="0" aria-label="可编辑图稿" role="img" hidden><g id="scene"></g><g id="handles"></g></svg>
     <svg id="solid-orientation" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 84" role="img" aria-label="世界坐标轴方向：X 红色，Y 绿色，Z 蓝色" hidden></svg>
     <div id="welcome">
-      <div class="welcome-heading"><span class="ui-eyebrow">LEVEL DESIGN TOOLKITS</span><div class="welcome-display" aria-hidden="true">BUILD THE<br><span>NEXT LEVEL</span></div><div class="welcome-intro"><h2>选择你的创作起点</h2></div></div>
+      <div class="welcome-heading"><span class="ui-eyebrow">// NEW DRAWING</span><h2>新建图稿</h2></div>
       <div class="template-cards">
-        <button data-template="space" aria-label="新建空间图"><span class="template-top"><span class="ui-eyebrow">SPACE</span><span class="template-index" aria-hidden="true">01</span></span><svg class="template-diagram space-diagram" viewBox="0 0 240 160" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter" aria-hidden="true"><path class="diagram-grid" d="m20 106 100-50 100 50-100 50Zm25 12 100-50m-75 62 100-50m-75 62 100-50M45 94l100 50M70 82l100 50M95 70l100 50"/><path class="diagram-wall" d="M45 108V52l75-38v56Z"/><path class="diagram-side" d="m120 14 75 38v56l-75-38Z"/><path class="diagram-floor" d="m45 108 75-38 75 38-75 38Z"/><path d="m147 47 24 12v24l-24-12Z"/></svg><span class="template-caption"><span><b>空间图</b></span><span class="template-arrow" aria-hidden="true">↗</span></span></button>
-        <button data-template="curve" aria-label="新建曲线图"><span class="template-top"><span class="ui-eyebrow">CURVE</span><span class="template-index" aria-hidden="true">02</span></span><svg class="template-diagram" viewBox="0 0 240 160" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M30 20v116h180M30 48h180M30 78h180M30 108h180M65 20v116M100 20v116M135 20v116M170 20v116M205 20v116" class="diagram-grid"/><path d="m30 111 40-35 35 22 40-60 30 25 35-13" stroke-width="2.5"/><path d="M66 72h8v8h-8Zm35 22h8v8h-8Zm40-60h8v8h-8Zm30 25h8v8h-8Zm35-13h8v8h-8Z" class="diagram-nodes"/><path d="M30 20v116h180"/></svg><span class="template-caption"><span><b>曲线图</b></span><span class="template-arrow" aria-hidden="true">↗</span></span></button>
-        <button data-template="flowchart" aria-label="新建流程图"><span class="template-top"><span class="ui-eyebrow">FLOWCHART</span><span class="template-index" aria-hidden="true">03</span></span><svg class="template-diagram" viewBox="0 0 240 160" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="84" y="9" width="72" height="26" rx="13"/><path d="M120 35v15m-5-5 5 5 5-5m-5 10 36 23-36 23-36-23Zm-36 23H54v38m-5-5 5 5 5-5m97-33h30v38m-5-5 5 5 5-5"/><rect x="23" y="122" width="62" height="27" rx="5"/><rect x="155" y="122" width="62" height="27" rx="5"/></svg><span class="template-caption"><span><b>流程图</b></span><span class="template-arrow" aria-hidden="true">↗</span></span></button>
+        <button data-template="space" aria-label="新建空间图">
+          <svg class="template-diagram space-diagram" viewBox="12 -39 300 215" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round">
+          <polygon class="face-side" points="285.8,98.3 285.8,106.3 172.9,160.8 172.9,152.8"/><polygon class="face-front" points="38.2,87.7 172.9,152.8 172.9,160.8 38.2,95.7"/><polygon class="face-top" points="151.1,33.2 285.8,98.3 172.9,152.8 38.2,87.7"/>
+          <polygon class="face-side" points="156.5,5.1 156.5,41.1 64.6,85.5 64.6,49.5"/><polygon class="face-front" points="57.3,46 64.6,49.5 64.6,85.5 57.3,82"/><polygon class="face-top" points="149.3,1.6 156.5,5.1 64.6,49.5 57.3,46"/>
+          <polygon class="face-side" points="262.1,56.1 262.1,92.1 255.7,95.2 255.7,59.2"/><polygon class="face-front" points="150.2,8.2 255.7,59.2 255.7,95.2 150.2,44.2"/><polygon class="face-top" points="156.5,5.1 262.1,56.1 255.7,59.2 150.2,8.2"/>
+          <polygon class="face-side" points="209.3,52.9 209.3,78.9 160.2,102.7 160.2,76.7"/><polygon class="face-front" points="97.4,46.3 160.2,76.7 160.2,102.7 97.4,72.3"/><polygon class="face-top" points="146.5,22.6 209.3,52.9 160.2,76.7 97.4,46.3"/>
+          <polygon class="face-side" points="155.6,-16.4 155.6,29.6 148.3,33.1 148.3,-12.9"/><polygon class="face-front" points="140.2,-16.8 148.3,-12.9 148.3,33.1 140.2,29.2"/><polygon class="face-top" points="147.4,-20.4 155.6,-16.4 148.3,-12.9 140.2,-16.8"/>
+          <polygon class="face-side" points="188.4,-0.6 188.4,45.4 181.1,49 181.1,3"/><polygon class="face-front" points="172.9,-1 181.1,3 181.1,49 172.9,45"/><polygon class="face-top" points="180.2,-4.5 188.4,-0.6 181.1,3 172.9,-1"/>
+          <polygon class="face-side" points="188.4,-8.6 188.4,-0.6 181.1,3 181.1,-5"/><polygon class="face-front" points="140.2,-24.8 181.1,-5 181.1,3 140.2,-16.8"/><polygon class="face-top" points="147.4,-28.4 188.4,-8.6 181.1,-5 140.2,-24.8"/>
+          <polygon class="face-side" points="147.4,74.2 147.4,96.5 142,99.2 142,76.9"/><polygon class="face-front" points="106.5,59.7 142,76.9 142,99.2 106.5,82"/><polygon class="face-top" points="111.9,57.1 147.4,74.2 142,76.9 106.5,59.7"/>
+          <polygon class="face-side" points="142,80.6 142,99.2 136.5,101.8 136.5,83.2"/><polygon class="face-front" points="101,66 136.5,83.2 136.5,101.8 101,84.6"/><polygon class="face-top" points="106.5,63.4 142,80.6 136.5,83.2 101,66"/>
+          <polygon class="face-side" points="136.5,86.9 136.5,101.8 131.1,104.4 131.1,89.5"/><polygon class="face-front" points="95.6,72.4 131.1,89.5 131.1,104.4 95.6,87.3"/><polygon class="face-top" points="101,69.7 136.5,86.9 131.1,89.5 95.6,72.4"/>
+          <polygon class="face-side" points="131.1,93.2 131.1,104.4 125.6,107.1 125.6,95.9"/><polygon class="face-front" points="90.1,78.7 125.6,95.9 125.6,107.1 90.1,89.9"/><polygon class="face-top" points="95.6,76.1 131.1,93.2 125.6,95.9 90.1,78.7"/>
+          <polygon class="face-side" points="125.6,99.6 125.6,107.1 120.1,109.7 120.1,102.2"/><polygon class="face-front" points="84.6,85.1 120.1,102.2 120.1,109.7 84.6,92.6"/><polygon class="face-top" points="90.1,82.4 125.6,99.6 120.1,102.2 84.6,85.1"/>
+          <polygon class="face-side" points="120.1,105.9 120.1,109.7 114.7,112.4 114.7,108.6"/><polygon class="face-front" points="79.2,91.4 114.7,108.6 114.7,112.4 79.2,95.2"/><polygon class="face-top" points="84.6,88.8 120.1,105.9 114.7,108.6 79.2,91.4"/>
+          <polygon class="face-side" points="230.3,74.4 230.3,101.4 194.8,118.5 194.8,91.5"/><polygon class="face-front" points="180.2,84.5 194.8,91.5 194.8,118.5 180.2,111.5"/><polygon class="face-top" points="215.7,67.3 230.3,74.4 194.8,91.5 180.2,84.5"/>
+          <polygon class="face-side" points="194.8,113.1 194.8,129.1 179.3,136.6 179.3,120.6"/><polygon class="face-front" points="167.5,114.8 179.3,120.6 179.3,136.6 167.5,130.8"/><polygon class="face-top" points="182.9,107.4 194.8,113.1 179.3,120.6 167.5,114.8"/>
+        </svg>
+          <span class="template-caption"><span><span class="ui-eyebrow">// SPACE</span><b>空间图</b></span><span class="template-arrow" aria-hidden="true">↗</span></span>
+        </button>
+        <button data-template="curve" aria-label="新建节奏图">
+          <svg class="template-diagram" viewBox="0 0 180 90" aria-hidden="true" fill="none" stroke="currentColor"><path class="diagram-grid" d="M9 15h162M9 43h162M9 71h162M18 6v74m36-74v74m36-74v74m36-74v74m36-74v74"/><path d="m12 66 41-26 36 12 37-34 42 14" stroke-width="2"/><path class="diagram-nodes" d="M49 36h8v8h-8zm36 12h8v8h-8zm37-34h8v8h-8z"/></svg>
+          <span class="template-caption"><span><span class="ui-eyebrow">// PACING</span><b>节奏图</b></span><span class="template-arrow" aria-hidden="true">↗</span></span>
+        </button>
+        <button data-template="flowchart" aria-label="新建流程图">
+          <svg class="template-diagram" viewBox="0 0 180 90" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 33h33v22H14zM47 44h18m-5-4 5 4-5 4m26-20 21 16-21 16-21-16zM107 44h11V20h14m-4-4 4 4-4 4m-10 20v24h14m-4-4 4 4-4 4M134 11h32v18h-32zM134 59h32v18h-32z"/></svg>
+          <span class="template-caption"><span><span class="ui-eyebrow">// FLOWCHART</span><b>流程图</b></span><span class="template-arrow" aria-hidden="true">↗</span></span>
+        </button>
       </div>
     </div>
     <div class="canvas-hud">
@@ -128,14 +164,22 @@
   </div>
   <div class="canvas-bottom"><span id="selection-info">新建图稿开始编辑</span><div class="zoom"><button data-action="zoom-out" aria-label="缩小">−</button><span id="zoom-label">100%</span><button data-action="zoom-in" aria-label="放大">＋</button></div></div>
 </main>
-<aside class="right" id="workspace-properties" aria-label="属性与图稿设置"><div class="section-heading inspector-heading"><h2 class="ui-pair"><span class="ui-eyebrow">INSPECTOR</span><span>属性与设置</span></h2></div><div class="panel-tabs" role="group" aria-label="属性面板"><button data-panel="properties" aria-controls="properties">组件属性</button><button data-panel="document" aria-controls="document-properties">图稿设置</button></div><div id="properties"></div><div id="document-properties" hidden></div></aside>
+<div class="right" id="workspace-sidebar">
+<aside id="workspace-components" aria-label="组件">
+  <div class="section-heading component-heading"><h2 class="ui-pair"><span class="ui-eyebrow">COMPONENTS</span><span>组件</span></h2><select id="layer-filter" aria-label="筛选组件"><option value="all">全部</option><option value="plane">平面</option><option value="wall">墙壁</option><option value="solid">立体 / 集合实体</option><option value="stairs">楼梯</option><option value="ladder">爬梯</option><option value="spiral">旋转楼梯</option><option value="text">文字</option><option value="marker">标记</option><option value="route">路线</option><option value="flowNode">流程符号</option><option value="flowArrow">流程箭头</option></select></div>
+  <div id="layers" class="sidebar-content" aria-label="组件列表"></div>
+  <div class="selection-actions"><button data-action="group">编组</button><button data-action="ungroup">解组</button></div>
+</aside>
+<div id="sidebar-divider" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="调整组件栏高度" aria-controls="workspace-components" aria-valuemin="20" aria-valuemax="80" aria-valuenow="40"></div>
+<aside id="workspace-properties" aria-label="属性与图稿设置"><div class="section-heading inspector-heading"><h2 class="ui-pair"><span class="ui-eyebrow">INSPECTOR</span><span>属性与设置</span></h2></div><div class="panel-tabs" role="group" aria-label="属性面板"><button data-panel="properties" aria-controls="properties">组件属性</button><button data-panel="floor" aria-controls="floor-properties">楼层设置</button><button data-panel="document" aria-controls="document-properties">图稿设置</button></div><div id="inspector-content" class="sidebar-content" aria-label="属性内容"><div id="properties"></div><div id="floor-properties" hidden></div><div id="document-properties" hidden></div></div></aside>
 </div>
 </div>
-<nav class="mobile-panes" aria-label="工作区面板"><button data-shell-pane="tools" aria-controls="workspace-tools" aria-pressed="false"><small>TOOLS</small>图稿与工具</button><button data-shell-pane="canvas" aria-controls="workspace-canvas" aria-pressed="true"><small>CANVAS</small>编辑画布</button><button data-shell-pane="properties" aria-controls="workspace-properties" aria-pressed="false"><small>INSPECTOR</small>属性与设置</button></nav>
+</div>
+<nav class="mobile-panes" aria-label="工作区面板"><button data-shell-pane="tools" aria-controls="workspace-tools" aria-pressed="false"><small>TOOLS</small>图稿与工具</button><button data-shell-pane="canvas" aria-controls="workspace-canvas" aria-pressed="true"><small>CANVAS</small>编辑画布</button><button data-shell-pane="properties" aria-controls="workspace-sidebar" aria-pressed="false"><small>INSPECTOR</small>属性与设置</button></nav>
 <div hidden><a id="last-download" hidden></a><span id="stats"></span><span id="status">准备就绪</span></div>
 <div id="context-menu" role="menu" class="popover menu" hidden></div>
 <div id="export-popover" class="popover menu" hidden><button data-action="svg">导出 SVG<span>几何为矢量 / 自动对比文字含图像遮罩</span></button><button data-action="png">导出 PNG<span>2× 清晰度 / 当前视图与背景</span></button></div>
-<dialog id="new-dialog" aria-labelledby="new-title"><div class="dialog-heading"><div><span class="ui-eyebrow">// NEW DRAWING</span><h2 id="new-title">新建图稿</h2></div><button data-action="close-new" aria-label="关闭">×</button></div><label class="field">图稿名称<input id="new-name" maxlength="100" placeholder="未命名图稿"></label><div class="new-types"><button data-template="space"><span aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M7 5h15l-5 14H2Z"/></svg></span><b>空间图</b><small>一个平面与可编辑文字</small></button><button data-template="curve"><span aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M3 3v18h18M3 17l6-6 5 3 7-9"/></svg></span><b>曲线图</b><small>三个阶段与三个事件</small></button><button data-template="flowchart"><span aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5H7ZM12 8v4M5 16v-4h14v4M2 16h6v5H2Zm14 0h6v5h-6Z"/></svg></span><b>流程图</b><small>流程符号与分支连接</small></button></div></dialog>
+<dialog id="new-dialog" aria-labelledby="new-title"><div class="dialog-heading"><div><span class="ui-eyebrow">// NEW DRAWING</span><h2 id="new-title">新建图稿</h2></div><button data-action="close-new" aria-label="关闭">×</button></div><label class="field">图稿名称<input id="new-name" maxlength="100" placeholder="未命名图稿"></label><div class="new-types"><button data-template="space"><span aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M7 5h15l-5 14H2Z"/></svg></span><b>空间图</b><small>一个平面与可编辑文字</small></button><button data-template="curve"><span aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M3 3v18h18M3 17l6-6 5 3 7-9"/></svg></span><b>节奏图</b><small>三个阶段与三个事件</small></button><button data-template="flowchart"><span aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5H7ZM12 8v4M5 16v-4h14v4M2 16h6v5H2Zm14 0h6v5h-6Z"/></svg></span><b>流程图</b><small>流程符号与分支连接</small></button></div></dialog>
 <dialog id="help-dialog" aria-labelledby="help-title"><div class="dialog-heading"><div><span class="ui-eyebrow">// USER GUIDE</span><h2 id="help-title">使用说明</h2></div><button data-action="close-help" aria-label="关闭使用说明">×</button></div><!--HELP_CONTENT--></dialog>
 <dialog id="export-dialog" aria-labelledby="export-title"><div class="dialog-heading"><div><span class="ui-eyebrow">// EXPORT DRAWING</span><h2 id="export-title">导出图稿 / 预览</h2></div><button data-action="export-close" aria-label="关闭导出预览">×</button></div><div class="export-layout"><section class="export-visual" aria-label="导出预览"><div class="preview-bar"><button data-action="preview-fit">适应全图</button><button data-action="preview-100">100%</button><span id="export-zoom">100%</span><small>滚轮缩放 / 拖动查看</small></div><div id="export-preview-content"></div></section><aside class="export-settings"><label class="field">文件名<input id="export-name"></label><label class="field">文件格式<select id="export-format"><option value="png">PNG</option><option value="svg">SVG</option><option value="fbx">FBX</option><option value="obj">OBJ</option></select></label><label class="field" data-export-image>PNG 倍率<select id="export-scale"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select></label><label class="field" data-export-image>输出范围<select id="export-range"><option value="full">完整图稿</option><option value="current">当前视野</option></select></label><div id="export-reference-options"><label class="check"><input id="export-references" type="checkbox">高度参考线</label><label class="check"><input id="export-arrows" type="checkbox">楼梯方向箭头</label></div><p id="export-model-note" hidden>导出所有可见实体，世界坐标 1:1，不包含标注</p><p id="export-ready" role="status">正在生成预览…</p><button id="export-download" data-action="export-download" class="primary" disabled>导出文件</button><button data-action="export-close">取消</button></aside></div></dialog>
 <input id="file-input" type="file" accept=".json,application/json" hidden>

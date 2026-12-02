@@ -13,8 +13,8 @@ const {selectTool}=require('./tool-menu.cjs');
   const click=async p=>{const q=await at(p);await page.mouse.click(q.x,q.y)};
   const state=()=>page.evaluate(()=>({project:JSON.stringify(SpatialEditor.project),history:SpatialEditor.undoCount}));
   await seed();await page.locator('#snap').uncheck();
-  await page.locator('#tool-shapes').click();await page.screenshot({path:path.join(out,'menu-desktop.png')});await page.locator('[data-tool="polygon"]').click();
-  assert.equal(await page.evaluate(()=>SpatialEditor.tool),'polygon');assert(await page.locator('#tool-shapes-menu').isHidden());assert.equal(await page.locator('#canvas').evaluate(el=>getComputedStyle(el).cursor),'crosshair');
+  await page.locator('#tool-modeling').click();await page.screenshot({path:path.join(out,'menu-desktop.png')});await page.locator('[data-tool="polygon"]').click();
+  assert.equal(await page.evaluate(()=>SpatialEditor.tool),'polygon');assert(await page.locator('#tool-modeling-menu').isHidden());assert.equal(await page.locator('#canvas').evaluate(el=>getComputedStyle(el).cursor),'crosshair');
   const before=await state(),ring=[[200,200],[700,200],[700,600],[450,400],[200,600]];
   for(const p of ring)await click(p);
   assert.deepEqual(await state(),before);let first=await at(ring[0]);await page.mouse.move(first.x+3,first.y+3);
@@ -42,7 +42,7 @@ const {selectTool}=require('./tool-menu.cjs');
   await page.keyboard.press('Backspace');await page.keyboard.press('Delete');await click([200,600]);await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>SpatialEditor.document.objects.length),1);
   for(const cancel of ['Escape','right','view','tool']){
    await page.locator('[data-view="plan"]').click();await selectTool(page,'polygon');const beforeCancel=await state();await click([300,300]);await click([500,300]);
-   if(cancel==='Escape')await page.keyboard.press('Escape');else if(cancel==='right'){const q=await at([600,500]);await page.mouse.click(q.x,q.y,{button:'right'})}else if(cancel==='view')await page.locator('[data-view="solid"]').click();else await selectTool(page,'plane');
+   if(cancel==='Escape')await page.keyboard.press('Escape');else if(cancel==='right'){const q=await at([600,500]);await page.mouse.click(q.x,q.y,{button:'right'})}else if(cancel==='view')await page.locator('[data-view="solid"]').click();else await selectTool(page,'cube');
    assert.equal(await page.evaluate(()=>SpatialEditor.drawing),null);assert.deepEqual(await state(),beforeCancel);
   }
   checks.push('self-intersection rejected, correction with Backspace/Delete, Esc/right-click/view/tool cancellation');
@@ -52,14 +52,14 @@ const {selectTool}=require('./tool-menu.cjs');
   await page.locator('[data-action="export-close"]').first().click();checks.push('actual PNG/SVG downloads');
   // Narrow touch layout uses the same grouped entry, with no menu clipping.
   await page.setViewportSize({width:390,height:844});await seed();await page.evaluate(()=>document.documentElement.dataset.theme='dark');await page.locator('[data-shell-pane="tools"]').click();
-  await page.locator('#tool-shapes').click();await page.locator('#tool-shapes-menu').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
-  const box=await page.locator('#tool-shapes-menu').boundingBox();assert(box.x>=0&&box.x+box.width<=390);await page.screenshot({path:path.join(out,'menu-mobile-dark.png')});
+  await page.locator('#tool-modeling').click();await page.locator('#tool-modeling-menu').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+  const box=await page.locator('#tool-modeling-menu').boundingBox();assert(box.x>=0&&box.x+box.width<=390);await page.screenshot({path:path.join(out,'menu-mobile-dark.png')});
   await page.locator('[data-tool="polygon"]').click();assert.equal(await page.locator('body').getAttribute('data-pane'),'canvas');
   const camera=await page.evaluate(()=>SpatialEditor.camera),mobile=[[.2,.3],[.8,.3],[.5,.75]].map(([x,y])=>[camera.x+camera.w*x,camera.y+camera.h*y]);
   for(const p of mobile)await click(p);await click(mobile[0]);assert.equal(await page.evaluate(()=>SpatialEditor.document.objects.length),1);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:path.join(out,'polygon-mobile-dark.png')});
   checks.push('390px dark menu, canvas return and physical closure');
   const phone=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const touch=await phone.newPage();touch.on('pageerror',e=>errors.push(e.message));await touch.goto(pathToFileURL(path.join(__dirname,'../dist/index.html')).href);
-  await touch.locator('#welcome [data-template="space"]').tap();await touch.evaluate(()=>{SpatialEditor.document.objects=[];SpatialEditor.setTool('select')});await touch.locator('[data-shell-pane="tools"]').tap();await touch.locator('#tool-shapes').tap();await touch.locator('[data-tool="polygon"]').tap();
+  await touch.locator('#welcome [data-template="space"]').tap();await touch.evaluate(()=>{SpatialEditor.document.objects=[];SpatialEditor.setTool('select')});await touch.locator('[data-shell-pane="tools"]').tap();await touch.locator('#tool-modeling').tap();await touch.locator('[data-tool="polygon"]').tap();
   const r=await touch.locator('#canvas').boundingBox(),tap=[[.2,.3],[.8,.3],[.5,.75]].map(([x,y])=>[r.x+r.width*x,r.y+r.height*y]);for(const p of [...tap,tap[0]])await touch.touchscreen.tap(...p);
   assert.equal(await touch.evaluate(()=>SpatialEditor.document.objects.length),1);await phone.close();checks.push('touch menu and tap-to-close');
   assert.deepEqual(errors,[]);assert.deepEqual(network,[]);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({checks,errors,network},null,2));console.log('PASS Chrome polygon: '+checks.join('; ')+'. Evidence qa/polygon/.');

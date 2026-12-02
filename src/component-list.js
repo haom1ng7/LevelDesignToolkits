@@ -48,8 +48,8 @@ function layerOrderCandidates(a){
 function previewLayerOrder(a){
  if(layerOrderDrag!==a||!a.moved)return;
  if(a.scope!==layerOrderScope()||a.before!==snapshot()||!a.row.isConnected){finishLayerOrder(true);return}
- const [x,y]=a.last,list=$('#layers'),bounds=list.getBoundingClientRect(),pane=list.closest('aside').getBoundingClientRect();
- const top=Math.max(bounds.top,pane.top,0),bottom=Math.min(bounds.bottom,pane.bottom,innerHeight);
+ const [x,y]=a.last,list=$('#layers'),bounds=list.getBoundingClientRect();
+ const top=Math.max(bounds.top,0),bottom=Math.min(bounds.bottom,innerHeight);
  a.ghost.style.left=Math.max(4,Math.min(x+12,innerWidth-a.ghost.offsetWidth-4))+'px';a.ghost.style.top=Math.max(4,Math.min(y+12,innerHeight-a.ghost.offsetHeight-4))+'px';
  a.target=null;a.line.hidden=true;
  if(x<bounds.left||x>bounds.right||y<top||y>bottom)return;
@@ -65,7 +65,7 @@ function previewLayerOrder(a){
 }
 function scrollLayerOrder(a){
  if(layerOrderDrag!==a)return;
- const pane=$('#layers').closest('aside'),b=pane.getBoundingClientRect(),[x,y]=a.last,edge=36;
+ const pane=$('#layers'),b=pane.getBoundingClientRect(),[x,y]=a.last,edge=Math.min(36,b.height/3);
  if(x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom){const dy=y<b.top+edge?-Math.ceil((b.top+edge-y)/3):y>b.bottom-edge?Math.ceil((y-b.bottom+edge)/3):0;if(dy){pane.scrollTop+=dy;previewLayerOrder(a)}}
  a.frame=requestAnimationFrame(()=>scrollLayerOrder(a));
 }
