@@ -1527,6 +1527,12 @@
 - 影响文件：`package.json`、`package-lock.json`、`src/editor.html`、`src/project-saving.js`、`dist/index.html`、界面设计说明、项目上下文和浏览器版本断言。
 - 验证：`npm run build` 通过；Node/jsdom 核对离线网页标题、版本标识、建议文件名及包和锁文件版本通过；`node tests/browser-project-saving.cjs` 通过。完整 `npm test` 未运行，本次仅调整产品版本标识与默认文件名。
 
+## 2026-12-02 · GitHub Pages 改从 main 部署
+
+- 变更：推送到 `main` 时自动发布已构建的 `dist/`，同时支持在 Actions 中手动触发。
+- 影响文件：`.github/workflows/deploy.yml`、`README.md`、`logs/CHANGELOG.md`。
+- 验证：使用 Python/PyYAML 解析工作流，确认 `main` 推送触发、手动触发、发布步骤与 `dist/index.html` 入口，核对 README 分支说明。未运行应用构建和回归，本次只调整部署触发分支。
+
 ## 2026-12-04 · 布尔工具组新增并集
 
 - 变更：左侧“数学”更名为“布尔”。选中至少两个可见且未锁定的实体，点击“并集”后成为一个可继续编辑的集合实体，继承图稿对象顺序中首个参与实体的楼层和外观。三维重叠体积仅保留一份，共享接触面移除，分离部分保留原位，附属空洞按实际材料参与。一次撤销或重做覆盖整次合并。
@@ -1556,3 +1562,4 @@
 - 变更：样条线宽度范围扩大到 0.5–10,000 个图稿单位，属性面板与工程校验共用上限。宽线可从笔画覆盖区域选中，聚焦所选和完整图稿导出计入笔画半宽。自定义轮廓菜单采用双空心端点的 S 形样条线图标，与多边形和自由图形共用尺寸、描边和文字间距。
 - 影响文件：src/model.js、src/app.js、src/render.js、src/render-features.js、src/ui-features.js、src/editor.html、src/help/content.json、docs/使用说明.md、docs/使用说明.html、dist/index.html、tests/browser-spline.cjs。
 - 验证：npm run build、npm test、node tests/browser-spline.cjs、node tests/browser-tool-groups.cjs 和 git diff --check 均通过。使用随附 Python 执行 tools/build-manual.py 同步手册。真实 Chrome 验证 10,000 上限输入与撤销、宽 800 的曲线边缘命中和 JSON 重载、实际 SVG/PNG 下载与输出边界，并比对三枚图标的尺寸和描边，查看了普通态和选中态菜单截图。
+
