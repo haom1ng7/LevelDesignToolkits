@@ -14,6 +14,45 @@ try{
  const save=JSON.stringify(project(doc));assert.deepEqual(JSON.parse(JSON.stringify(M.validate(JSON.parse(save)))),JSON.parse(save),'JSON preserves mesh');
  doc=fresh();box(doc);box(doc,50);apply(doc,'difference');assert.equal(doc.objects.length,2);near(volume(doc),200000,'symmetric difference');
  for(const o of doc.objects)near(volume({...doc,objects:[o]}),100000);
+ // Check the boundary area as well as volume: duplicated contact faces have zero net volume.
+ function surfaceArea(doc){
+  const [mesh]=E.build(doc).meshes;
+  return mesh.triangles.reduce((total,indices)=>{
+   const [a,b,c]=indices.map(i=>mesh.vertices[i]);
+   return total+Math.hypot(...M.cross(M.sub(b,a),M.sub(c,a)))/2;
+  },0);
+ }
+ for(const [offsets,width,area] of [
+  [[0,0],100,28000],[[0,50],150,40000],[[0,100],200,52000],
+  [[0,25,50],150,40000],[[0,200],200,56000]
+ ]){
+  doc=fresh();offsets.forEach(x=>box(doc,x));const first=doc.objects[0];
+  const ids=apply(doc,'union');
+  assert.deepEqual(Array.from(ids),[first.id]);assert.equal(doc.objects.length,1);
+  assert.equal(doc.objects[0].type,'solid');assert.match(doc.objects[0].name,/_并集_001$/);
+  near(volume(doc),width*100*20);near(surfaceArea(doc),area,'union exterior area');
+  assert(M.validGeometry(doc));near(volume(M.validate(JSON.parse(JSON.stringify(project(doc)))).documents[0]),volume(doc));
+ }
+ doc=fresh();box(doc);box(doc,100,0,20);apply(doc,'union');near(volume(doc),400000);near(surfaceArea(doc),56000,'edge contact');
+ doc=fresh();box(doc,20,20,-5,20,20,10);box(doc);apply(doc,'union');near(volume(doc),200000);near(surfaceArea(doc),28000);
+ doc=fresh();const pierced=box(doc);doc.objects.push(Object.assign(M.createObject(doc,'hole'),{host:pierced.id,points:[[30,30],[70,30],[70,70],[30,70]]}));
+ box(doc,30,30,0,20,40,20);apply(doc,'union');assert.equal(doc.objects.length,1);near(volume(doc),184000,'only covered half of hole is filled');
+ doc=fresh();doc.objects.push(M.createPrimitive(doc,'sphere',[0,0,0]));const sphereVolume=volume(doc);
+ // A box covering one hemisphere has an exactly known union with the symmetric mesh.
+ doc.objects.push(M.createPrimitive(doc,'cube',[50,0,0],[50,100,100]));apply(doc,'union');
+ near(volume(doc),500000+sphereVolume/2,'sphere and box');assert(M.validGeometry(doc));
+ doc=fresh();
+ for(const position of [[0,0,0],[49,22,17]]){
+  const sphere=M.createPrimitive(doc,'sphere',position);sphere.geometry.quality=4;doc.objects.push(sphere);
+ }
+ apply(doc,'union');assert.equal(doc.objects.length,1);assert(M.validGeometry(doc),'fine sphere intersection yields a savable mesh');
+ for(const kind of ['railing','manualStairs','curvedStairs']){
+  doc=fresh();const part=M.createPrimitive(doc,kind,[0,0,0]);
+  if(kind!=='railing')part.geometry.stairsType=2;
+  doc.objects.push(part);const expected=volume(doc);
+  doc.objects.push({...M.clone(part),id:M.uid()});apply(doc,'union');
+  near(volume(doc),expected,'identical '+kind);assert(M.validGeometry(doc));
+ }
  // Partial depth, disjoint heights and shared faces have physical volume semantics.
  doc=fresh();box(doc);box(doc,50,0,10);apply(doc,'intersect');near(volume(doc),50000);
  doc=fresh();box(doc);box(doc,0,0,20);const touching=JSON.stringify(doc);apply(doc,'difference');assert.equal(JSON.stringify(doc),touching,'touching faces do not subtract');apply(doc,'intersect');assert.equal(doc.objects.length,0);
@@ -39,7 +78,7 @@ try{
  let randomState=2749;const rand=()=>((randomState=(randomState*1664525+1013904223)>>>0)/4294967296);
  for(let sample=0;sample<12;sample++){
   const lo=[0,1,2].map(()=>rand()*100-50),hi=lo.map(v=>v+10+rand()*80),otherLo=lo.map(v=>v-20+rand()*60),otherHi=otherLo.map(v=>v+10+rand()*80),size=(a,b)=>a.reduce((s,v,i)=>s*(b[i]-v),1),va=size(lo,hi),vb=size(otherLo,otherHi),iv=lo.reduce((s,v,i)=>s*Math.max(0,Math.min(hi[i],otherHi[i])-Math.max(v,otherLo[i])),1);
-  for(const mode of ['intersect','difference']){doc=fresh();for(const [a,b] of [[lo,hi],[otherLo,otherHi]])box(doc,a[0],a[1],b[2],b[0]-a[0],b[1]-a[1],b[2]-a[2]);apply(doc,mode);near(volume(doc),mode==='intersect'?iv:va+vb-2*iv,'interval oracle '+sample+'/'+mode)}
+  for(const mode of ['intersect','difference','union']){doc=fresh();for(const [a,b] of [[lo,hi],[otherLo,otherHi]])box(doc,a[0],a[1],b[2],b[0]-a[0],b[1]-a[1],b[2]-a[2]);apply(doc,mode);near(volume(doc),mode==='intersect'?iv:va+vb-(mode==='union'?1:2)*iv,'interval oracle '+sample+'/'+mode)}
  }
  // A central cutter can split one result into disconnected volumes.
  doc=fresh();box(doc,0,0,0,300,100,20);box(doc,100,-50,10,100,200,40);apply(doc,'difference');near(volume(doc),1000000);assert(M.validGeometry(doc));
@@ -66,5 +105,5 @@ try{
  for(const state of ['locked','hidden','floor']){doc=fresh();host=box(doc);box(doc,50);if(state==='locked')host.locked=true;if(state==='hidden')host.visible=false;if(state==='floor')doc.floors[0].visible=false;load(doc);const before=JSON.stringify(A.project),n=A.undoCount;A.command('intersect');assert.equal(JSON.stringify(A.project),before);assert.equal(A.undoCount,n);assert(d.querySelector('[data-tool-group="sets"]').disabled)}
  A.createDocument('curve');assert(d.querySelector('[data-tool-group="sets"]').disabled);
  const malformed=JSON.parse(save);malformed.documents[0].objects[0].mesh[0][0][0]=null;assert.throws(()=>M.validate(malformed),/集合实体/);
- assert.deepEqual(errors,[]);console.log('PASS sets: volumetric intersection/difference, containment, identical/disjoint/touching, 3+ operands, holes/curves/concavity, five primitives, rotated walls/floors, all views, atomic undo/redo, mesh editing/JSON/OBJ/FBX, annotations and restrictions.');
+ assert.deepEqual(errors,[]);console.log('PASS sets: volumetric union/intersection/difference, containment, identical/disjoint/touching, 3+ operands, holes/curves/concavity, five primitives, rotated walls/floors, all views, atomic undo/redo, mesh editing/JSON/OBJ/FBX, annotations and restrictions.');
 }finally{w.close()}

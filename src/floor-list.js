@@ -28,7 +28,7 @@ function chooseFloor(id){
  finishFloorOrder(true);finishLayerOrder(true);finishPropertyScrub(true);stopCameraNavigation();if(drag)endDrag(true);finishEditing();
  const d=doc();floorListState={doc:current,ids:[id],anchor:id};layerAnchor=null;d.activeFloor=id;view.face=null;view.faceHost=null;drawing=null;placementGhost=null;
  selection=d.objects.filter(o=>o.floor===id&&o.visible!==false).map(o=>o.id);primary=selection.find(id=>d.objects.find(o=>o.id===id)?.type!=='hole')||selection[0]||null;
- floorSelection=id;eventId=null;vertexIndex=null;curveText=null;curveSelected=false;tool='move';canvas.style.cursor='default';render();persist();
+ floorSelection=id;eventId=null;vertexIndex=null;curveText=null;curveSelected=false;tool='move';canvas.style.cursor='';render();persist();
 }
 function floorShortcut(e){
  if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||composingKey(e)||!/^\d$/.test(e.key)||doc()?.type!=='space'||floorOrderDrag?.moved||layerOrderDrag?.moved)return false;

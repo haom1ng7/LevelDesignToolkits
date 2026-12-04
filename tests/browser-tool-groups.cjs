@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright-core');
 const out=path.join(__dirname,'../qa/tool-groups'),url=pathToFileURL(path.join(__dirname,'../dist/index.html')).href;
-const groups={modeling:['cube','cylinder','sphere','skewbox','tube','cone','wall','doorway','window','railing','ramp','cornerRamp','curvedCorner','stairs','manualStairs','curvedStairs','spiral','ladder','polygon','freehand'],annotations:['text','marker','route']};
+const groups={modeling:['cube','cylinder','sphere','skewbox','tube','cone','wall','doorway','window','railing','ramp','cornerRamp','curvedCorner','stairs','manualStairs','curvedStairs','spiral','ladder','polygon','spline','freehand'],annotations:['text','marker','route']};
 (async()=>{
  fs.mkdirSync(out,{recursive:true});
  const browser=await chromium.launch({headless:true,...(process.env.STUDIO_BROWSER?{executablePath:process.env.STUDIO_BROWSER}:{channel:'chrome'})});
@@ -15,7 +15,7 @@ const groups={modeling:['cube','cylinder','sphere','skewbox','tube','cone','wall
   for(const g of Object.keys(groups))assert(await trigger(g).isDisabled(),'empty project disables '+g);
   await page.evaluate(()=>SpatialEditor.createDocument('space','工具分组检查'));
   assert.equal((await trigger('modeling').innerText()).replace('›','').trim(),'建模');
-  assert.equal((await trigger('sets').innerText()).replace('›','').trim(),'数学');
+  assert.equal((await trigger('sets').innerText()).replace('›','').trim(),'布尔');
   assert.deepEqual(await menu('modeling').locator('[data-tool]').evaluateAll(items=>items.map(b=>b.dataset.tool)),groups.modeling);
   assert.equal(await page.locator('.tool-grid > [data-tool="wall"]').count(),0);
   assert.deepEqual(await menu('modeling').locator('.modeling-label').allTextContents(),['基本形体', '建筑构件', '斜坡与转角', '楼梯与爬梯', '自定义轮廓']);

@@ -51,7 +51,7 @@ function syncToolGroups(){
  for(const group of toolGroups){
   const trigger=group.querySelector('[data-tool-group]'),items=[...group.querySelectorAll('[data-tool]')],active=items.find(b=>b.dataset.tool===tool);
   trigger.disabled=items.every(b=>b.disabled);trigger.classList.toggle('active',!!active);
-  trigger.title=trigger.disabled?'当前图稿或视图不支持此组工具':active?toolDescription(active.dataset.tool):{flow:'放置流程符号并连接箭头',modeling:'放置基本形体、建筑组件或绘制平面轮廓',sets:'计算实体间的交集与差集',annotations:'为图稿添加文字、标记与路线'}[trigger.dataset.toolGroup];
+  trigger.title=trigger.disabled?'当前图稿或视图不支持此组工具':active?toolDescription(active.dataset.tool):{flow:'放置流程符号并连接箭头',modeling:'放置基本形体、建筑组件或绘制平面轮廓',sets:'计算实体间的交集、差集与并集',annotations:'为图稿添加文字、标记与路线'}[trigger.dataset.toolGroup];
   for(const item of items)if(item.getAttribute('role')==='menuitemradio')item.setAttribute('aria-checked',String(item===active));
  }
 }

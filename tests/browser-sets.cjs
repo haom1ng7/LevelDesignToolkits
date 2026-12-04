@@ -18,6 +18,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await operation('intersect');assert.equal(await page.evaluate(()=>SpatialEditor.document.objects.length),1);assert.equal(await page.evaluate(()=>SpatialEditor.undoCount),history+1);assert.equal(await page.evaluate(()=>SpatialEditor.selection.ids.length),1);await page.screenshot({path:path.join(out,'intersection-plan.png')});
   const intersection=await state();await page.keyboard.press('Control+z');assert.equal(await state(),before);await page.keyboard.press('Control+Shift+z');assert.equal(await state(),intersection);
   await page.evaluate(()=>SpatialEditor.command('autosave'));await page.reload();assert.equal(await page.evaluate(()=>SpatialEditor.document.objects[0].type),'solid');
+  await seed();await choose();
+  const unionBefore=await state(),unionHistory=await page.evaluate(()=>SpatialEditor.undoCount);
+  await operation('union');
+  assert.deepEqual(await page.evaluate(()=>[SpatialEditor.document.objects.length,SpatialEditor.document.objects[0].type,SpatialEditor.selection.ids.length,SpatialEditor.undoCount]),[1,'solid',1,unionHistory+1]);
+  const unionAfter=await state();await page.keyboard.press('Control+z');assert.equal(await state(),unionBefore);
+  await page.keyboard.press('Control+Shift+z');assert.equal(await state(),unionAfter);
+  checks.push('canvas multi-selection, union menu, single selected result and atomic undo/redo');
   await seed();await choose();await operation('difference');assert.equal(await page.evaluate(()=>SpatialEditor.document.objects.length),2);
   assert.equal(await page.evaluate(()=>StudioRender.pickAll([500,300],SpatialEditor.scene,SpatialEditor.document,SpatialEditor.view).length),0,'removed overlap cannot be picked');
   await page.screenshot({path:path.join(out,'difference-plan.png')});checks.push('actual canvas Ctrl multi-select, menu hover/click, atomic undo/redo, autosave/reload, removed overlap hit test');

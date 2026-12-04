@@ -103,7 +103,11 @@ function resizeSolid(delta,grid=false){
  scaleHost(o,worldAxes,factors,drag.anchor);if(['stairs','spiral'].includes(o.type))o.thickness*=factors[2];
  // Size changes leave label typography intact and affect only selected annotations.
  for(const {t,position} of before)t.position=position;
- for(const t of selected().filter(t=>['text','marker','route'].includes(t.type))){const at=p=>{const local=M.local(doc(),original,p),a=M.local(doc(),original,drag.anchor);return M.world(doc(),original,local.map((v,i)=>a[i]+(v-a[i])*factors[i]))},oldOrigin=M.origin(doc(),t),next=at(oldOrigin);if(t.type==='route')t.points=t.points.map(p=>M.mat(M.transpose(t.orientation),M.sub(at(M.world(doc(),t,p)),next)));t.position=M.sub(next,[0,0,M.floor(doc(),t)?.height||0])}
+ for(const t of selected().filter(t=>['text','marker','route'].includes(t.type))){const at=p=>{const local=M.local(doc(),original,p),a=M.local(doc(),original,drag.anchor);return M.world(doc(),original,local.map((v,i)=>a[i]+(v-a[i])*factors[i]))},oldOrigin=M.origin(doc(),t),next=at(oldOrigin);if(t.type==='route'){
+  const transform=p=>M.mat(M.transpose(t.orientation),M.sub(at(M.world(doc(),t,p)),next));
+  if(t.splineHandles)t.splineHandles=t.splineHandles.map(({in:a,out:b},i)=>{const p=t.points[i],q=transform(p);return {in:M.sub(transform(M.add(p,a)),q),out:M.sub(transform(M.add(p,b)),q)}});
+  t.points=t.points.map(transform);
+ }t.position=M.sub(next,[0,0,M.floor(doc(),t)?.height||0])}
  M.updateCounts(o);return actualExtent(o,solidLocalBounds(o));
 }
 function moveSolidTransform(q,e){

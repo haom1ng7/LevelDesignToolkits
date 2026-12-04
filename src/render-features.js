@@ -79,10 +79,20 @@ R.scene=(d,view,options={})=>{const show=d.gridVisible;let s;d.gridVisible=false
   if(o.type==='text'&&s.textBoxes.has(o.id))s.outlines.set(o.id,{poly:s.textBoxes.get(o.id).corners});
   if(s.basis.eye&&['marker','route'].includes(o.type)&&(o.type==='route'?o.points.map(p=>M.world(d,o,p)):[M.origin(d,o)]).some(p=>M.cameraDepth(p,s.basis)<s.basis.near))continue;
   if(o.type==='marker')s.outlines.set(o.id,{circle:{p:M.project(M.origin(d,o),s.basis),r:o.r}});
-  if(o.type==='route'){const shape=R.routeShape(d,o,s.basis),{p,sampled,heads,line}=shape;s.outlines.set(o.id,{line:sampled,linePath:line,control:p,arrow:o.arrow,heads});for(const h of s.hits.filter(h=>h.id===o.id&&h.line))h.line=sampled}
+  if(o.type==='route'){
+   const {p,sampled,heads,line}=R.routeShape(d,o,s.basis),radius=o.splineHandles?o.width/2+(o.outlineWidth||0):0;
+   const outline={line:sampled,linePath:line,control:p,arrow:o.arrow,heads};
+   if(radius){
+    const low=[Infinity,Infinity],high=[-Infinity,-Infinity];
+    for(const q of sampled)for(let i=0;i<2;i++){low[i]=Math.min(low[i],q[i]-radius);high[i]=Math.max(high[i],q[i]+radius)}
+    outline.strokeBounds=[low,high];
+   }
+   s.outlines.set(o.id,outline);
+   for(const h of s.hits.filter(h=>h.id===o.id&&h.line)){h.line=sampled;h.strokeRadius=radius}
+  }
  }
  if(d.curve){const events=[...d.curve.events].sort((a,b)=>R.eventX(d,a)-R.eventX(d,b)),p=events.map(e=>R.eventPoint(d,e));s.curveLine=sample(p,'monotone');s.curveEvents=events}
  return s};
-const oldPick=R.pickAll;R.pickAll=(q,s,d,view)=>{const out=oldPick(q,{...s,hits:s.hits.filter(h=>!h.line&&!h.body)},d,view),lines=s.hits.filter(h=>h.line&&distance(q,h.line)<s.tolerance),bodies=s.hits.filter(h=>h.body&&M.inside(q,h.poly)),curve=s.curveLine&&distance(q,s.curveLine)<s.tolerance?[{curve:true}]:[];return [...out.filter(h=>h.event||h.edit||h.id&&d.objects.find(o=>o.id===h.id)?.type==='text'),...lines,...curve,...bodies,...out.filter(h=>!h.event&&!h.edit&&(!h.id||d.objects.find(o=>o.id===h.id)?.type!=='text'))].filter((h,i,a)=>a.findIndex(v=>v.id===h.id&&v.event===h.event&&v.edit===h.edit&&v.curve===h.curve)===i)};
+const oldPick=R.pickAll;R.pickAll=(q,s,d,view)=>{const out=oldPick(q,{...s,hits:s.hits.filter(h=>!h.line&&!h.body)},d,view),lines=s.hits.filter(h=>h.line&&distance(q,h.line)<s.tolerance+(h.strokeRadius||0)),bodies=s.hits.filter(h=>h.body&&M.inside(q,h.poly)),curve=s.curveLine&&distance(q,s.curveLine)<s.tolerance?[{curve:true}]:[];return [...out.filter(h=>h.event||h.edit||h.id&&d.objects.find(o=>o.id===h.id)?.type==='text'),...lines,...curve,...bodies,...out.filter(h=>!h.event&&!h.edit&&(!h.id||d.objects.find(o=>o.id===h.id)?.type!=='text'))].filter((h,i,a)=>a.findIndex(v=>v.id===h.id&&v.event===h.event&&v.edit===h.edit&&v.curve===h.curve)===i)};
 Object.assign(R,{sample,distance,viewportGrid:grid,materialContours,viewportStroke});
 })();

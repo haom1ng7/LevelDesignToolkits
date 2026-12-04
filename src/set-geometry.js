@@ -3,6 +3,7 @@
 'use strict';
 const M=window.StudioModel,EPS=1e-6,LIMIT=20000;
 M.names.solid='集合实体';
+const setOperationNames=new Map([['union','并集'],['intersect','交集'],['difference','差集']]);
 const types=new Set(['plane','wall','stairs','ladder','spiral','solid']);
 const bounds=polys=>{const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(const p of polys)for(const v of p.points)for(let i=0;i<3;i++){min[i]=Math.min(min[i],v[i]);max[i]=Math.max(max[i],v[i])}return {min,max}};
 function polygon(points){
@@ -32,6 +33,16 @@ class Node{
     for(const q of polys){let lo=Infinity,hi=-Infinity;for(const v of q.points){const d=M.dot(p.n,v)-p.w;lo=Math.min(lo,d);hi=Math.max(hi,d)}if(hi>EPS)f++;if(lo<-EPS)b++;if(hi>EPS&&lo<-EPS)s++}
     const score=s*4+Math.abs(f-b);if(score<best){best=score;this.plane={n:p.n,w:p.w}}
    }
+   // Convex curved surfaces otherwise need one tree level per face.
+   // Both spatial children must contain boundary polygons for classification.
+   if(this.budget.spatial&&polys.length>64&&best>=polys.length*.8){
+    const {min,max}=bounds(polys),span=max.map((v,i)=>v-min[i]),axis=span.indexOf(Math.max(...span));
+    const middle=min[axis]+span[axis]*.5;
+    if(polys.some(p=>p.points.every(v=>v[axis]<middle-EPS))&&polys.some(p=>p.points.every(v=>v[axis]>middle+EPS))
+       &&!polys.some(p=>p.points.every(v=>Math.abs(v[axis]-middle)<=EPS))){
+     const n=[0,0,0];n[axis]=1;this.plane={n,w:middle};
+    }
+   }
   }
   const f=[],b=[];for(const p of polys)split(p,this.plane,this.polys,this.polys,f,b,this.budget);
   if(f.length){this.front??=new Node([],this.budget,this.depth+1);this.front.build(f)}if(b.length){this.back??=new Node([],this.budget,this.depth+1);this.back.build(b)}
@@ -43,12 +54,19 @@ class Node{
 }
 function operation(a,b,mode){
  if(!a.length)return mode==='union'?b:[];if(!b.length)return mode==='intersect'?[]:a;
- const x=bounds(a),y=bounds(b);if(x.min.some((n,i)=>x.max[i]<=y.min[i]+EPS||y.max[i]<=n+EPS))return mode==='intersect'?[]:mode==='union'?[...a,...b]:a;
- const budget={splits:0},A=new Node(a,budget),B=new Node(b,budget);
- if(mode==='union'){A.clipTo(B);B.clipTo(A);B.invert();B.clipTo(A);B.invert();A.build(B.all())}
+ const x=bounds(a),y=bounds(b);
+ const gap=Math.max(...x.min.map((min,i)=>Math.max(min-y.max[i],y.min[i]-x.max[i])));
+ // Union must clip touching faces too, so the shared wall disappears.
+ if(mode==='union'&&gap>EPS){
+  if(a.length+b.length>LIMIT)throw Error('集合结果过于复杂，请减少所选组件');
+  return [...a,...b];
+ }
+ if(mode!=='union'&&gap>=-EPS)return mode==='intersect'?[]:a;
+ const budget={splits:0,spatial:mode==='union'},A=new Node(a,budget),B=new Node(b,budget);
+ if(mode==='union'){A.clipTo(B);B.clipTo(A);B.invert();B.clipTo(A);B.invert()}
  else if(mode==='subtract'){A.invert();A.clipTo(B);B.clipTo(A);B.invert();B.clipTo(A);B.invert();A.build(B.all());A.invert()}
  else{A.invert();B.clipTo(A);B.invert();A.clipTo(B);B.clipTo(A);A.build(B.all());A.invert()}
- const out=A.all();if(out.length>LIMIT)throw Error('集合结果过于复杂，请减少所选组件');return out;
+ const out=mode==='union'?A.all().concat(B.all()):A.all();if(out.length>LIMIT)throw Error('集合结果过于复杂，请减少所选组件');return out;
 }
 function volume(polys){
  const origin=polys[0]?.points[0]||[0,0,0];let v=0;for(const p of polys)for(let i=1;i<p.points.length-1;i++)v+=M.dot(M.sub(p.points[0],origin),M.cross(M.sub(p.points[i],origin),M.sub(p.points[i+1],origin)))/6;return Math.abs(v);
@@ -56,6 +74,16 @@ function volume(polys){
 const occupied=p=>{if(!p.length)return false;const b=bounds(p),size=b.max.reduce((v,n,i)=>v*Math.max(0,n-b.min[i]),1);return volume(p)>Math.max(1e-12,size*1e-9)};
 function fromFaces(faces){return faces.flatMap(f=>window.StudioMeshExport.faceTriangles(f).map(polygon).filter(Boolean))}
 function source(d,o){
+ const shape=M.blockoutShapes?.[o.primitive];
+ if(o.geometry&&shape?.parts){
+  const mirrored=o.scale?.reduce((a,b)=>a*b,1)<0;
+  let result=[];
+  for(const part of shape.parts(o.geometry)){
+   const faces=part.map(r=>({points:(mirrored?[...r].reverse():r).map(p=>M.world(d,o,p)),holes:[]}));
+   result=operation(result,fromFaces(faces),'union');
+  }
+  return result;
+ }
  if(o.geometry&&(o.primitive==='doorway'||M.blockoutShapes?.[o.primitive]))return fromFaces(M.geometry(d,o));
  if(o.type==='solid')return M.solidMesh(o).map(r=>polygon((o.scale?.reduce((a,b)=>a*b,1)<0?[...r].reverse():r).map(p=>M.world(d,o,p)))).filter(Boolean);
  // A stair is a collection of closed slabs. Decorative risers in the scene
@@ -82,17 +110,24 @@ function localRing(d,o,points){
  return o.scale?.reduce((a,b)=>a*b,1)<0?ring.reverse():ring;
 }
 function resultObject(d,o,polys,label,reserved){
- return {id:o.id,type:'solid',name:M.derivedName(d,o,label,reserved),floor:o.floor,position:[...o.position],orientation:[...o.orientation],scale:[...(o.scale||[1,1,1])],visible:true,locked:false,opacity:o.opacity,fill:o.fill,stroke:o.stroke,width:o.width??1,mesh:polys.map(p=>localRing(d,o,p.points))};
+ // Clipping curved surfaces can leave slivers below the saved mesh's area tolerance.
+ const mesh=polys.map(p=>localRing(d,o,p.points)).filter(M.nonzero);
+ if(mesh.length<4)throw Error('集合结果无法形成有效实体');
+ return {id:o.id,type:'solid',name:M.derivedName(d,o,label,reserved),floor:o.floor,position:[...o.position],orientation:[...o.orientation],scale:[...(o.scale||[1,1,1])],visible:true,locked:false,opacity:o.opacity,fill:o.fill,stroke:o.stroke,width:o.width??1,mesh};
 }
 function setComponents(d,ids,mode){
- if(d?.type!=='space'||!['intersect','difference'].includes(mode))throw Error('集合工具仅支持空间实体');
+ if(d?.type!=='space'||!setOperationNames.has(mode))throw Error('集合工具仅支持空间实体');
  const roots=d.objects.filter(o=>ids.includes(o.id)&&types.has(o.type));
  if(roots.length<2)throw Error('请选中至少两个实体组件');
  if(roots.some(o=>o.locked||o.visible===false||M.floor(d,o)?.visible===false)||d.objects.some(o=>o.type==='hole'&&roots.some(r=>r.id===o.host)&&(o.locked||o.visible===false)))throw Error('请先显示并解锁所选实体及其附属空洞');
  const meshes=roots.map(o=>source(d,o));if(meshes.some(p=>!occupied(p)))throw Error('所选组件无法形成有效实体');
- const replacements=new Map(),label=mode==='intersect'?'交集':'差集',reserved=new Set();
- if(mode==='intersect'){
-  let out=meshes[0];for(const p of meshes.slice(1)){out=operation(out,p,'intersect');if(!occupied(out)){out=[];break}}
+ const replacements=new Map(),label=setOperationNames.get(mode),reserved=new Set();
+ if(mode==='intersect'||mode==='union'){
+  let out=meshes[0];
+  for(const operand of meshes.slice(1)){
+   out=operation(out,operand,mode);
+   if(mode==='intersect'&&!occupied(out)){out=[];break}
+  }
   roots.forEach(o=>replacements.set(o.id,null));if(out.length)replacements.set(roots[0].id,resultObject(d,roots[0],out,label,reserved));
  }else{
   // Every original operand cuts every overlapping operand, including its host.
@@ -119,5 +154,5 @@ M.validGeometry=d=>validGeometry(d)&&d.objects.filter(o=>o.type==='solid').every
 M.validate=input=>{for(const d of input?.documents||[])for(const o of d.objects||[])if(o.type==='solid'&&(d.type!=='space'||!validMesh(o)))throw Error('集合实体轮廓数据不正确');return validate(input)};
 // Bake a closed boundary for free vertex editing, including hosted openings.
 M.vertexMesh=(d,o)=>source(d,o).flatMap(p=>window.StudioMeshExport.faceTriangles({points:p.points,holes:[]}).map(t=>localRing(d,o,t)));
-Object.assign(M,{setComponents,setSolidTypes:types});
+Object.assign(M,{setComponents,setSolidTypes:types,setOperationNames});
 })();

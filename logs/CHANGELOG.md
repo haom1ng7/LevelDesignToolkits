@@ -1526,3 +1526,33 @@
 - 变更：网页标题、页首版本标识及新工程默认保存文件名更新为 v1.3，npm 包版本更新为 1.3.0。
 - 影响文件：`package.json`、`package-lock.json`、`src/editor.html`、`src/project-saving.js`、`dist/index.html`、界面设计说明、项目上下文和浏览器版本断言。
 - 验证：`npm run build` 通过；Node/jsdom 核对离线网页标题、版本标识、建议文件名及包和锁文件版本通过；`node tests/browser-project-saving.cjs` 通过。完整 `npm test` 未运行，本次仅调整产品版本标识与默认文件名。
+
+## 2026-12-04 · 布尔工具组新增并集
+
+- 变更：左侧“数学”更名为“布尔”。选中至少两个可见且未锁定的实体，点击“并集”后成为一个可继续编辑的集合实体，继承图稿对象顺序中首个参与实体的楼层和外观。三维重叠体积仅保留一份，共享接触面移除，分离部分保留原位，附属空洞按实际材料参与。一次撤销或重做覆盖整次合并。
+- 影响文件：`src/editor.html`、`src/app.js`、`src/set-tools.js`、`src/set-geometry.js`、`src/blockout-building-shapes.js`、`src/curved-geometry.js`、工具提示和帮助、`dist/index.html`、外部使用说明，以及集合运算和工具菜单回归。
+- 验证：`npm run build`、`npm test`、`node tests/browser-sets.cjs`、`node tests/browser-tool-groups.cjs` 通过。核对并集体积和外表面积，覆盖重合、包含、贴面、贴边、分离、多体重叠及局部填孔。另用最终离线网页核对 14 类建模组件与自身副本的并集、两种精度的相交球体、三视图跨楼层合并及 JSON 重载。系统 python 入口不可用，已用运行时自带 Python 执行 `-X utf8 tools/build-manual.py` 生成同步教程。
+
+## 2026-12-04 · 调整中等高度桌面侧栏的绘图工具间距
+
+- 变更：桌面窗口宽度至少 991px、高度大于 700px 且不超过 900px 时，“绘图工具”标题与首排工具按钮的间距由 0.25rem 增至 0.75rem。
+- 影响文件：`src/endfield-shell.css`、`dist/index.html`。
+- 验证：`npm run build` 通过。使用 Playwright 驱动本机 Chrome 打开构建产物，在 1024×768、1366×768、1440×900 实测间距均为 13.2px，在 1440×1000、1024×700、390×844 分别为 14.3px、4.4px、4.4px，六种尺寸的楼层列表可见高度均至少 44px。未运行全量回归，本次只调整标题间距。
+
+## 2026-12-04 · 自定义轮廓新增可编辑样条线
+
+- 变更：空间平面图的“建模 → 自定义轮廓”新增样条线。左键逐点绘制，至少两点后按 Enter 生成穿过各点的平滑开放曲线。选中后可拖动节点和切线控制柄，点击任意相邻节点间的菱形加号可在保持原曲形的同时插点。线宽支持 0.5–20，节点、控制柄和线宽随工程保存，创建与编辑均支持撤销和重做。
+- 影响文件：src/spline-geometry.js、src/spline-tool.js、src/model.js、src/render.js、src/app.js、src/interactions.js、src/advanced-interactions.js、src/world-transform.js、src/editor.html、src/usage-help.js、src/help/content.json、tools/build.mjs、tests/browser-spline.cjs、tests/browser-tool-groups.cjs、dist/index.html、docs/使用说明.md 和 docs/使用说明.html。
+- 验证：npm run build、npm test、node tests/browser-spline.cjs、node tests/browser-tool-groups.cjs 和 git diff --check 均通过。真实 Chrome 验证了绘制、取消、拖柄、移点、保持曲形插点、撤销重做、线宽、JSON 重载、三视图切换及 SVG 输出不含编辑手柄。npm run manual 遇到系统 Python 占位入口，随后用随附 Python 执行 tools/build-manual.py 成功同步手册。未运行样条线 PNG 文件下载专项，本次未修改下载流程。
+
+## 2026-12-04 · 保留可选黄绿色箭头，默认使用系统光标
+
+- 变更：网页内嵌黄绿色黑边箭头，点击热点位于箭尖。默认使用系统光标；在页面根元素设置 `data-cursor-style="lime"` 可启用。画布结束工具操作时恢复当前配置的箭头。
+- 影响文件：`src/editor.css`、`src/app.js`、`src/interactions.js`、`src/advanced-interactions.js`、`src/floor-list.js`、`dist/index.html`。
+- 验证：`npm run build` 成功，`npm test` 通过。最终离线网页经 Playwright 驱动 Chrome 检查，首次打开和刷新均使用系统光标，临时启用后 28×32 指针资源可解码，热点为 (2, 2)。已检查按钮、立体画布、平面视图的平移、绘图和文字工具，以及 Esc 恢复箭头。其他浏览器未运行，本次使用本机 Chrome 验证。
+
+## 2026-12-04 · 道路和河流样条线宽度与菜单图标
+
+- 变更：样条线宽度范围扩大到 0.5–10,000 个图稿单位，属性面板与工程校验共用上限。宽线可从笔画覆盖区域选中，聚焦所选和完整图稿导出计入笔画半宽。自定义轮廓菜单采用双空心端点的 S 形样条线图标，与多边形和自由图形共用尺寸、描边和文字间距。
+- 影响文件：src/model.js、src/app.js、src/render.js、src/render-features.js、src/ui-features.js、src/editor.html、src/help/content.json、docs/使用说明.md、docs/使用说明.html、dist/index.html、tests/browser-spline.cjs。
+- 验证：npm run build、npm test、node tests/browser-spline.cjs、node tests/browser-tool-groups.cjs 和 git diff --check 均通过。使用随附 Python 执行 tools/build-manual.py 同步手册。真实 Chrome 验证 10,000 上限输入与撤销、宽 800 的曲线边缘命中和 JSON 重载、实际 SVG/PNG 下载与输出边界，并比对三枚图标的尺寸和描边，查看了普通态和选中态菜单截图。
